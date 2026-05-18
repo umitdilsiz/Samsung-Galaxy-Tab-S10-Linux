@@ -31,6 +31,11 @@ EOF
 cat << 'EOF' > ~/.termux/tasker/wake_linux.sh
 #!/data/data/com.termux/files/usr/bin/bash
 
+# Manuel uyku kontrolü: Eğer kullanıcı widget ile uyutmuşsa, otomatik (MacroDroid vb.) uyandırmayı engelle
+if [ -f "/data/data/com.termux/files/usr/tmp/manual_sleep_flag" ]; then
+    exit 0
+fi
+
 # İşlemci uyku kilidini al
 termux-wake-lock
 
@@ -63,7 +68,8 @@ cat << 'EOF' > ~/.shortcuts/sleep_linux.sh
 #!/data/data/com.termux/files/usr/bin/bash
 
 # Widget üzerinden tetiklendiği için sleep_switch_status kontrolü atlanır
-# Doğrudan sistem dondurulur
+# Manuel uyku bayrağı oluşturulur ki MacroDroid (otomasyon) ekran açıldığında sistemi uyandıramasın
+touch /data/data/com.termux/files/usr/tmp/manual_sleep_flag
 
 # PRoot child process'lerini dondur
 PROOT_PIDS=$(pgrep -f "proot" | paste -sd,)
@@ -81,6 +87,9 @@ EOF
 # Widget için uyanma betiği (tasker betiğini çağırır)
 cat << 'EOF' > ~/.shortcuts/wake_linux.sh
 #!/data/data/com.termux/files/usr/bin/bash
+
+# Manuel uyku kilidini (flag) kaldır ki sistem uyanabilsin
+rm -f /data/data/com.termux/files/usr/tmp/manual_sleep_flag
 
 # Tasker için oluşturulan uyanma betiğini kullan
 ~/.termux/tasker/wake_linux.sh

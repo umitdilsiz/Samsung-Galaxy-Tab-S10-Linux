@@ -7,7 +7,7 @@ while true; do
         DEBIAN_FRONTEND=noninteractive apt install -y \
             i3-wm i3blocks dmenu thunar xfce4-terminal mousepad falkon synaptic \
             dbus-x11 build-essential python3 git curl wget sudo \
-            fonts-noto-cjk x11-xserver-utils \
+            fonts-noto-cjk x11-xserver-utils picom maim feh \
             jq xdotool wmctrl libinput-tools python3-pip python3-i3ipc
     "; then
         break
@@ -46,72 +46,138 @@ proot-distro login debian --shared-tmp -- bash -c "
     mkdir -p /home/$USER_NAME/.config/i3
 
     # ── smart_ws_next.sh ─────────────────────────────────────────────────
-    # Sağa git: mevcut workspace'den büyük bir sonraki varsa oraya geç,
-    # yoksa yeni (max+1) numaralı workspace oluştur ve oraya geç.
+    # Niri-style: Sonsuz sağa kaydırma ve kaydırma animasyonu
     cat << 'NEXTWSEOF' > /home/$USER_NAME/.config/i3/smart_ws_next.sh
 #!/bin/bash
-# Niri-style: sonsuz sağa kaydırma — sağda workspace yoksa yenisini oluştur
+WIDTH=$(xdotool getdisplaygeometry | awk '{print $1}')
+CURRENT=$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
+NEW=$((CURRENT + 1))
 
-CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEXT=\$(i3-msg -t get_workspaces | jq \"[.[] | .num | select(. > \$CURRENT)] | min\")
+maim --hidecursor /tmp/niri_slide.png
+feh --class "NiriOverlay" -. /tmp/niri_slide.png &
+FEH_PID=$!
 
-if [ \"\$NEXT\" = \"null\" ] || [ -z \"\$NEXT\" ]; then
-    # Sağda workspace yok → yenisini oluştur
-    NEW=\$((CURRENT + 1))
-    i3-msg \"workspace number \$NEW\"
-else
-    i3-msg \"workspace number \$NEXT\"
+WINDOW=""
+for i in {1..20}; do
+    WINDOW=$(xdotool search --class "NiriOverlay" | tail -1)
+    if [ -n "$WINDOW" ]; then break; fi
+    sleep 0.02
+done
+
+i3-msg "workspace number $NEW" > /dev/null
+
+if [ -n "$WINDOW" ]; then
+    STEPS=25
+    STEP_SIZE=$(( WIDTH / STEPS ))
+    for (( i=1; i<=STEPS; i++ )); do
+        OFFSET=$(( -i * STEP_SIZE ))
+        xdotool windowmove $WINDOW $OFFSET 0
+        sleep 0.008
+    done
 fi
+kill $FEH_PID 2>/dev/null
 NEXTWSEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_next.sh
 
     # ── smart_ws_prev.sh ─────────────────────────────────────────────────
-    # Sola git: mevcut workspace'den küçük bir öncekine geç.
-    # Workspace 1'deysen dur (niri gibi sol sınır var).
+    # Niri-style: Sonsuz sola kaydırma ve kaydırma animasyonu
     cat << 'PREVWSEOF' > /home/$USER_NAME/.config/i3/smart_ws_prev.sh
 #!/bin/bash
-# Niri-style: sol sınırda dur, workspace 1'in altına inme
+WIDTH=$(xdotool getdisplaygeometry | awk '{print $1}')
+CURRENT=$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
+NEW=$((CURRENT - 1))
 
-CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-PREV=\$(i3-msg -t get_workspaces | jq \"[.[] | .num | select(. < \$CURRENT)] | max\")
+maim --hidecursor /tmp/niri_slide.png
+feh --class "NiriOverlay" -. /tmp/niri_slide.png &
+FEH_PID=$!
 
-if [ \"\$PREV\" = \"null\" ] || [ -z \"\$PREV\" ]; then
-    # Solda workspace yok → dur (niri gibi sol sınır)
-    exit 0
-else
-    i3-msg \"workspace number \$PREV\"
+WINDOW=""
+for i in {1..20}; do
+    WINDOW=$(xdotool search --class "NiriOverlay" | tail -1)
+    if [ -n "$WINDOW" ]; then break; fi
+    sleep 0.02
+done
+
+i3-msg "workspace number $NEW" > /dev/null
+
+if [ -n "$WINDOW" ]; then
+    STEPS=25
+    STEP_SIZE=$(( WIDTH / STEPS ))
+    for (( i=1; i<=STEPS; i++ )); do
+        OFFSET=$(( i * STEP_SIZE ))
+        xdotool windowmove $WINDOW $OFFSET 0
+        sleep 0.008
+    done
 fi
+kill $FEH_PID 2>/dev/null
 PREVWSEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_prev.sh
 
     # ── smart_ws_move_next.sh ─────────────────────────────────────────────
-    # Aktif pencereyi bir sonraki workspace'e taşı (yoksa oluştur).
+    # Aktif pencereyi sağa taşı ve animasyonla geç
     cat << 'MOVENEXTEOF' > /home/$USER_NAME/.config/i3/smart_ws_move_next.sh
 #!/bin/bash
-CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEXT=\$(i3-msg -t get_workspaces | jq \"[.[] | .num | select(. > \$CURRENT)] | min\")
+WIDTH=$(xdotool getdisplaygeometry | awk '{print $1}')
+CURRENT=$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
+NEW=$((CURRENT + 1))
 
-if [ \"\$NEXT\" = \"null\" ] || [ -z \"\$NEXT\" ]; then
-    NEW=\$((CURRENT + 1))
-    i3-msg \"move container to workspace number \$NEW; workspace number \$NEW\"
-else
-    i3-msg \"move container to workspace number \$NEXT; workspace number \$NEXT\"
+maim --hidecursor /tmp/niri_slide.png
+feh --class "NiriOverlay" -. /tmp/niri_slide.png &
+FEH_PID=$!
+
+WINDOW=""
+for i in {1..20}; do
+    WINDOW=$(xdotool search --class "NiriOverlay" | tail -1)
+    if [ -n "$WINDOW" ]; then break; fi
+    sleep 0.02
+done
+
+i3-msg "move container to workspace number $NEW; workspace number $NEW" > /dev/null
+
+if [ -n "$WINDOW" ]; then
+    STEPS=25
+    STEP_SIZE=$(( WIDTH / STEPS ))
+    for (( i=1; i<=STEPS; i++ )); do
+        OFFSET=$(( -i * STEP_SIZE ))
+        xdotool windowmove $WINDOW $OFFSET 0
+        sleep 0.008
+    done
 fi
+kill $FEH_PID 2>/dev/null
 MOVENEXTEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_move_next.sh
 
     # ── smart_ws_move_prev.sh ─────────────────────────────────────────────
-    # Aktif pencereyi bir önceki workspace'e taşı.
+    # Aktif pencereyi sola taşı ve animasyonla geç
     cat << 'MOVEPREVEOF' > /home/$USER_NAME/.config/i3/smart_ws_move_prev.sh
 #!/bin/bash
-CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-PREV=\$(i3-msg -t get_workspaces | jq \"[.[] | .num | select(. < \$CURRENT)] | max\")
+WIDTH=$(xdotool getdisplaygeometry | awk '{print $1}')
+CURRENT=$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
+NEW=$((CURRENT - 1))
 
-if [ \"\$PREV\" = \"null\" ] || [ -z \"\$PREV\" ]; then
-    exit 0
-else
-    i3-msg \"move container to workspace number \$PREV; workspace number \$PREV\"
+maim --hidecursor /tmp/niri_slide.png
+feh --class "NiriOverlay" -. /tmp/niri_slide.png &
+FEH_PID=$!
+
+WINDOW=""
+for i in {1..20}; do
+    WINDOW=$(xdotool search --class "NiriOverlay" | tail -1)
+    if [ -n "$WINDOW" ]; then break; fi
+    sleep 0.02
+done
+
+i3-msg "move container to workspace number $NEW; workspace number $NEW" > /dev/null
+
+if [ -n "$WINDOW" ]; then
+    STEPS=25
+    STEP_SIZE=$(( WIDTH / STEPS ))
+    for (( i=1; i<=STEPS; i++ )); do
+        OFFSET=$(( i * STEP_SIZE ))
+        xdotool windowmove $WINDOW $OFFSET 0
+        sleep 0.008
+    done
 fi
+kill $FEH_PID 2>/dev/null
 MOVEPREVEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_move_prev.sh
 
@@ -196,6 +262,9 @@ bindsym \$mod+space layout toggle split tabbed stacked
 # Floating ↔ Tiling geçiş
 bindsym \$mod+Shift+space floating toggle
 
+# Niri animasyon overlay penceresi için kural
+for_window [class="NiriOverlay"] floating enable, border none, sticky enable, focus none
+
 # ── PENCERE ODAKLAMA (Focus) ────────────────────────────────
 bindsym \$mod+Left  exec bash ~/.config/i3/smart_focus_prev.sh
 bindsym \$mod+Down  focus down
@@ -263,7 +332,8 @@ bindsym \$mod+Shift+e restart
 
 # ── OTOMATİK BAŞLATMA ───────────────────────────────────────
 # Not: i3 exec shell üzerinden geçirmez; shell operatörleri için bash -c gerekir
-exec --no-startup-id bash -c \"libinput-gestures-setup start 2>/dev/null || true\"
+exec --no-startup-id bash -c "libinput-gestures-setup start 2>/dev/null || true"
+exec_always --no-startup-id picom -b --experimental-backends
 exec_always --no-startup-id ~/.config/i3/autoname_workspaces.py
 
 # ── DURUM ÇUBUĞU ────────────────────────────────────────────
