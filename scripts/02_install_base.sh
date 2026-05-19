@@ -17,7 +17,8 @@ run_with_net_check() {
         # Yaygın ağ hata kodları: curl=6,7,28 / pkg HTTP hatası vb.
         # Basit yaklaşım: kullanıcıya sor.
         echo "   Bu genellikle bir internet bağlantı sorunudur."
-        read -p "   Tekrar denemek istiyor musunuz? (e/h): " retry
+        read -p "   Tekrar denemek istiyor musunuz? [E/h]: " retry
+        retry=${retry:-E}
         if [[ $retry != "e" && $retry != "E" && $retry != "y" && $retry != "Y" ]]; then
             echo "Kurulum iptal edildi. Hata kodu: $EXIT_CODE"
             exit $EXIT_CODE
@@ -39,7 +40,8 @@ echo "[*] 3/8 - Debian altyapısı kontrol ediliyor..."
 if proot-distro list | grep -q "^debian"; then
     echo ""
     echo "⚠️  Debian zaten kurulu bir proot-distro olarak tespit edildi."
-    read -p "   Mevcut Debian kurulumunu silip yeniden kurmak istiyor musunuz? (e/h): " reinstall
+    read -p "   Mevcut Debian kurulumunu silip yeniden kurmak istiyor musunuz? [e/H]: " reinstall
+    reinstall=${reinstall:-H}
     if [[ $reinstall == "e" || $reinstall == "E" || $reinstall == "y" || $reinstall == "Y" ]]; then
         echo "   Mevcut Debian kurulumu kaldırılıyor..."
         proot-distro remove debian

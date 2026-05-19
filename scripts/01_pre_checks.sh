@@ -10,7 +10,8 @@ echo "   (Kısıtlanmamış yapın)."
 echo "3. Termux-X11 uygulamasını açıp 'Preferences' menüsünden"
 echo "   'Prefer scancodes' seçeneğini AÇIK hale getirin."
 echo "----------------------------------------------------------------"
-read -p "Bu temel ayarları tamamladınız mı? (e/h): " base_confirm
+read -p "Bu temel ayarları tamamladınız mı? [E/h]: " base_confirm
+base_confirm=${base_confirm:-E}
 
 if [[ $base_confirm != "e" && $base_confirm != "E" && $base_confirm != "y" && $base_confirm != "Y" ]]; then
     echo "Lütfen önce ayarları yapın ve betiği tekrar çalıştırın."
@@ -73,7 +74,8 @@ echo "7. SON AŞAMA:"
 echo "   - Komut sessizce çalışır, herhangi bir çıktı vermez. İşlem tamamdır."
 echo "   - Yeni ayarların sisteme işlemesi için TABLETİNİZİ YENİDEN BAŞLATIN."
 echo "----------------------------------------------------------------"
-read -p "Bu ADB işlemini tamamladınız mı? (e/h): " adb_confirm
+read -p "Bu ADB işlemini tamamladınız mı? [E/h]: " adb_confirm
+adb_confirm=${adb_confirm:-E}
 
 if [[ $adb_confirm != "e" && $adb_confirm != "E" && $adb_confirm != "y" && $adb_confirm != "Y" ]]; then
     echo "Lütfen önce ADB işlemini yapıp tableti yeniden başlatın."

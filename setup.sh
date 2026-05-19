@@ -17,7 +17,8 @@ check_internet() {
         echo ""
         echo "⚠️  İnternet bağlantısı algılanamadı!"
         echo "   Lütfen Wi-Fi bağlantınızı kontrol edin."
-        read -p "   Tekrar denemek istiyor musunuz? (e/h): " retry
+        read -p "   Tekrar denemek istiyor musunuz? [E/h]: " retry
+        retry=${retry:-E}
         if [[ $retry != "e" && $retry != "E" && $retry != "y" && $retry != "Y" ]]; then
             echo "Kurulum iptal edildi."
             exit 1
@@ -107,7 +108,7 @@ echo ""
 echo "── PENCERE TAŞIMA ───────────────────────────────────────────"
 echo "Pencereyi Taşı      : Alt + Shift + Ok Tuşları"
 echo ""
-echo "── NİRİ-STYLE WORKSPACE (Sonsuz Kaydırma) ──────────────────"
+echo "── WORKSPACE NAVIGASYONU (Sonsuz Kaydırma) ─────────────────────"
 echo "Sağdaki Workspace   : Alt + Ctrl + Sağ  (yoksa yeni açar)"
 echo "Soldaki Workspace   : Alt + Ctrl + Sol  (sol sınırda durur)"
 echo "Pencereyi Sağa Gönder : Alt + Ctrl + Shift + Sağ"

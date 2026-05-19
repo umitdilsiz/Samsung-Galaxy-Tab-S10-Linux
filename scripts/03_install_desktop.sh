@@ -7,15 +7,16 @@ while true; do
         DEBIAN_FRONTEND=noninteractive apt install -y \
             i3-wm i3blocks dmenu thunar xfce4-terminal mousepad falkon synaptic \
             dbus-x11 build-essential python3 git curl wget sudo \
-            fonts-noto-cjk x11-xserver-utils picom maim feh \
-            jq xdotool wmctrl libinput-tools python3-pip python3-i3ipc
+            fonts-noto-cjk x11-xserver-utils picom \
+            jq libinput-tools python3-pip python3-i3ipc
     "; then
         break
     fi
     echo ""
     echo "⚠️  Debian paket kurulumu başarısız oldu."
     echo "   Bu genellikle bir internet bağlantı sorunudur."
-    read -p "   Tekrar denemek istiyor musunuz? (e/h): " retry
+    read -p "   Tekrar denemek istiyor musunuz? [E/h]: " retry
+    retry=${retry:-E}
     if [[ $retry != "e" && $retry != "E" && $retry != "y" && $retry != "Y" ]]; then
         echo "Kurulum iptal edildi."
         exit 1
@@ -39,145 +40,49 @@ proot-distro login debian --shared-tmp -- bash -c "
     chmod 0440 /etc/sudoers.d/$USER_NAME
 "
 
-echo "[*] 6/8 - i3wm Klavye/HiDPI/Niri-Style Optimizasyonları yapılıyor..."
+echo "[*] 6/8 - i3wm Klavye/HiDPI Optimizasyonları yapılıyor..."
 proot-distro login debian --shared-tmp -- bash -c "
     echo 'Xft.dpi: 144' > /home/$USER_NAME/.Xresources
 
     mkdir -p /home/$USER_NAME/.config/i3
 
     # ── smart_ws_next.sh ─────────────────────────────────────────────────
-    # Niri-style: Sonsuz sağa kaydırma ve kaydırma animasyonu
     cat << 'NEXTWSEOF' > /home/$USER_NAME/.config/i3/smart_ws_next.sh
 #!/bin/bash
-WIDTH=\$(xdotool getdisplaygeometry | awk '{print \$1}')
 CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
 NEW=\$((CURRENT + 1))
-
-maim --hidecursor /tmp/niri_slide.png
-feh --class \"NiriOverlay\" -. /tmp/niri_slide.png &
-FEH_PID=\$!
-
-WINDOW=\"\"
-for i in {1..20}; do
-    WINDOW=\$(xdotool search --class \"NiriOverlay\" | tail -1)
-    if [ -n \"\$WINDOW\" ]; then break; fi
-    sleep 0.02
-done
-
 i3-msg \"workspace number \$NEW\" > /dev/null
-
-if [ -n \"\$WINDOW\" ]; then
-    STEPS=25
-    STEP_SIZE=\$(( WIDTH / STEPS ))
-    for (( i=1; i<=STEPS; i++ )); do
-        OFFSET=\$(( -i * STEP_SIZE ))
-        xdotool windowmove \$WINDOW \$OFFSET 0
-        sleep 0.008
-    done
-fi
-kill \$FEH_PID 2>/dev/null
 NEXTWSEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_next.sh
 
     # ── smart_ws_prev.sh ─────────────────────────────────────────────────
-    # Niri-style: Sonsuz sola kaydırma ve kaydırma animasyonu
     cat << 'PREVWSEOF' > /home/$USER_NAME/.config/i3/smart_ws_prev.sh
 #!/bin/bash
-WIDTH=\$(xdotool getdisplaygeometry | awk '{print \$1}')
 CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
 NEW=\$((CURRENT - 1))
-
-maim --hidecursor /tmp/niri_slide.png
-feh --class \"NiriOverlay\" -. /tmp/niri_slide.png &
-FEH_PID=\$!
-
-WINDOW=\"\"
-for i in {1..20}; do
-    WINDOW=\$(xdotool search --class \"NiriOverlay\" | tail -1)
-    if [ -n \"\$WINDOW\" ]; then break; fi
-    sleep 0.02
-done
-
-i3-msg \"workspace number \$NEW\" > /dev/null
-
-if [ -n \"\$WINDOW\" ]; then
-    STEPS=25
-    STEP_SIZE=\$(( WIDTH / STEPS ))
-    for (( i=1; i<=STEPS; i++ )); do
-        OFFSET=\$(( i * STEP_SIZE ))
-        xdotool windowmove \$WINDOW \$OFFSET 0
-        sleep 0.008
-    done
+if [ \$NEW -gt 0 ]; then
+    i3-msg \"workspace number \$NEW\" > /dev/null
 fi
-kill \$FEH_PID 2>/dev/null
 PREVWSEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_prev.sh
 
     # ── smart_ws_move_next.sh ─────────────────────────────────────────────
-    # Aktif pencereyi sağa taşı ve animasyonla geç
     cat << 'MOVENEXTEOF' > /home/$USER_NAME/.config/i3/smart_ws_move_next.sh
 #!/bin/bash
-WIDTH=\$(xdotool getdisplaygeometry | awk '{print \$1}')
 CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
 NEW=\$((CURRENT + 1))
-
-maim --hidecursor /tmp/niri_slide.png
-feh --class \"NiriOverlay\" -. /tmp/niri_slide.png &
-FEH_PID=\$!
-
-WINDOW=\"\"
-for i in {1..20}; do
-    WINDOW=\$(xdotool search --class \"NiriOverlay\" | tail -1)
-    if [ -n \"\$WINDOW\" ]; then break; fi
-    sleep 0.02
-done
-
 i3-msg \"move container to workspace number \$NEW; workspace number \$NEW\" > /dev/null
-
-if [ -n \"\$WINDOW\" ]; then
-    STEPS=25
-    STEP_SIZE=\$(( WIDTH / STEPS ))
-    for (( i=1; i<=STEPS; i++ )); do
-        OFFSET=\$(( -i * STEP_SIZE ))
-        xdotool windowmove \$WINDOW \$OFFSET 0
-        sleep 0.008
-    done
-fi
-kill \$FEH_PID 2>/dev/null
 MOVENEXTEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_move_next.sh
 
     # ── smart_ws_move_prev.sh ─────────────────────────────────────────────
-    # Aktif pencereyi sola taşı ve animasyonla geç
     cat << 'MOVEPREVEOF' > /home/$USER_NAME/.config/i3/smart_ws_move_prev.sh
 #!/bin/bash
-WIDTH=\$(xdotool getdisplaygeometry | awk '{print \$1}')
 CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
 NEW=\$((CURRENT - 1))
-
-maim --hidecursor /tmp/niri_slide.png
-feh --class \"NiriOverlay\" -. /tmp/niri_slide.png &
-FEH_PID=\$!
-
-WINDOW=\"\"
-for i in {1..20}; do
-    WINDOW=\$(xdotool search --class \"NiriOverlay\" | tail -1)
-    if [ -n \"\$WINDOW\" ]; then break; fi
-    sleep 0.02
-done
-
-i3-msg \"move container to workspace number \$NEW; workspace number \$NEW\" > /dev/null
-
-if [ -n \"\$WINDOW\" ]; then
-    STEPS=25
-    STEP_SIZE=\$(( WIDTH / STEPS ))
-    for (( i=1; i<=STEPS; i++ )); do
-        OFFSET=\$(( i * STEP_SIZE ))
-        xdotool windowmove \$WINDOW \$OFFSET 0
-        sleep 0.008
-    done
+if [ \$NEW -gt 0 ]; then
+    i3-msg \"move container to workspace number \$NEW; workspace number \$NEW\" > /dev/null
 fi
-kill \$FEH_PID 2>/dev/null
 MOVEPREVEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_move_prev.sh
 
@@ -210,7 +115,7 @@ FOCUSPREVEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_focus_prev.sh
 
     # ── libinput-gestures.conf ───────────────────────────────────────────
-    # 3 parmak yatay swipe → odak/workspace değiştir (niri hissi)
+    # 3 parmak yatay swipe → odak/workspace değiştir
     mkdir -p /home/$USER_NAME/.config
     cat << 'GESTUREEOF' > /home/$USER_NAME/.config/libinput-gestures.conf
 # 3 parmak sola kaydır → sağdaki uygulamaya/ekrana geç
@@ -229,14 +134,14 @@ GESTUREEOF
     # ── i3 config ───────────────────────────────────────────────────────
     cat << 'I3EOF' > /home/$USER_NAME/.config/i3/config
 # ════════════════════════════════════════════════════════════
-#   Samsung Galaxy Tab S10+ │ i3wm  (Niri-Style Workspace)
+#   Samsung Galaxy Tab S10+ │ i3wm Config
 # ════════════════════════════════════════════════════════════
 
 set \$mod Mod1
 
 font pango:monospace 10
 
-# Yeni pencereler varsayılan olarak yatay yerleşir (niri benzeri)
+# Yeni pencereler varsayılan olarak yatay yerleşir
 default_orientation horizontal
 
 # ── Temel Kısayollar ────────────────────────────────────────
@@ -250,7 +155,7 @@ bindsym \$mod+Shift+q kill
 bindsym \$mod+f       fullscreen toggle
 
 # ── LAYOUT (Düzen) Kısayolları ──────────────────────────────
-# Yan yana bölme (varsayılan — niri gibi)
+# Yan yana bölme (varsayılan)
 bindsym \$mod+h split h
 
 # Üst alta bölme
@@ -261,9 +166,6 @@ bindsym \$mod+space layout toggle split tabbed stacked
 
 # Floating ↔ Tiling geçiş
 bindsym \$mod+Shift+space floating toggle
-
-# Niri animasyon overlay penceresi için kural
-for_window [class="NiriOverlay"] floating enable, border none, sticky enable, focus none
 
 # ── PENCERE ODAKLAMA (Focus) ────────────────────────────────
 bindsym \$mod+Left  exec bash ~/.config/i3/smart_focus_prev.sh
@@ -280,7 +182,7 @@ bindsym \$mod+Shift+Down  move down
 bindsym \$mod+Shift+Up    move up
 bindsym \$mod+Shift+Right move right
 
-# ── NİRİ-STYLE WORKSPACE NAVIGASYONU ───────────────────────
+# ── WORKSPACE NAVIGASYONU (Sonsuz Kaydırma) ───────────────────────
 # Sağa: mevcut workspace'in sağındakine geç (yoksa yeni aç)
 bindsym \$mod+ctrl+Right exec bash ~/.config/i3/smart_ws_next.sh
 
@@ -332,8 +234,8 @@ bindsym \$mod+Shift+e restart
 
 # ── OTOMATİK BAŞLATMA ───────────────────────────────────────
 # Not: i3 exec shell üzerinden geçirmez; shell operatörleri için bash -c gerekir
-exec --no-startup-id bash -c "libinput-gestures-setup start 2>/dev/null || true"
-exec_always --no-startup-id picom -b --experimental-backends
+exec --no-startup-id bash -c \"libinput-gestures-setup start 2>/dev/null || true\"
+exec_always --no-startup-id picom -b
 exec_always --no-startup-id ~/.config/i3/autoname_workspaces.py
 
 # ── DURUM ÇUBUĞU ────────────────────────────────────────────
@@ -365,17 +267,19 @@ SLEEPEOF
     # ── i3blocks.conf ────────────────────────────────────────────────────
     cat << 'BLOCKSEOF' > /home/$USER_NAME/.config/i3/i3blocks.conf
 [sleep]
-command=if [ -f /tmp/sleep_switch_status ] && [ \"\$(cat /tmp/sleep_switch_status)\" = \"OFF\" ]; then echo \"Sleep: OFF 🔴\"; else echo \"Sleep: ON 🟢\"; fi
+command=if [ -f /tmp/sleep_switch_status ] && [ \"\$(cat /tmp/sleep_switch_status)\" = \"OFF\" ]; then printf \"Sleep: OFF\n\n#FF5555\n\"; else printf \"Sleep: ON\n\n#50FA7B\n\"; fi
 interval=2
 signal=1
 
 [disk]
-command=df -h / | awk '/\// {print \"💾 \" \$4 \" free\"}'
+command=df -h / | awk '/\// {print \"Disk: \" \$4 \" free\"}'
 interval=60
+color=#8BE9FD
 
 [time]
-command=date '+🕒 %Y-%m-%d %H:%M'
+command=date '+Time: %Y-%m-%d %H:%M'
 interval=5
+color=#F1FA8C
 BLOCKSEOF
 
     # ── autoname_workspaces.py ───────────────────────────────────────────
@@ -437,3 +341,16 @@ AUTONAMEEOF
 
     chown -R $USER_NAME:$USER_NAME /home/$USER_NAME/
 "
+
+echo "[*] IDE ve Geliştirici Betikleri Debian içerisine komut olarak ekleniyor..."
+DEBIAN_ROOT="/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian"
+mkdir -p "$DEBIAN_ROOT/usr/local/bin"
+
+for script in scripts/installers/*.sh; do
+    if [ -f "$script" ]; then
+        filename=$(basename "$script" .sh)
+        cmd_name=${filename//_/-}
+        cp "$script" "$DEBIAN_ROOT/usr/local/bin/$cmd_name"
+        chmod +x "$DEBIAN_ROOT/usr/local/bin/$cmd_name"
+    fi
+done

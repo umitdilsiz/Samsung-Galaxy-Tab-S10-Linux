@@ -112,3 +112,17 @@ Bu projede yer alan uyku modu betikleri (`sleep_linux.sh` ve `wake_linux.sh`), *
   * **Otomatik Uyandırmayı Engelleme (Manuel Kilit):** Sistemi widget üzerinden manuel olarak uyuttuğunuzda bir "manuel uyku kilidi" (flag) devreye girer. Bu kilit devredeyken, cihazınızın ekranı açılsa dahi MacroDroid veya Tasker gibi uygulamalar arka planda sistemi **uyandıramaz**. Sistemi uykudan çıkarmak için tekrar widget üzerinden `wake_linux` kısayoluna basmanız gerekir. Bu özellik, tabletinizi taşırken veya ekranı kazara açıldığında Linux sisteminin gereksiz yere uyanıp pil tüketmesini kesin olarak engeller.
 
 > **Önemli İpucu:** Arka planda kesintisiz bir derleme veya indirme işlemi yapmak istediğinizde, i3wm üzerinden Uyku Engelleyici anahtarını (`Alt + Shift + S`) kapatarak (**OFF** konumuna alarak) ekran kapansa dahi otomasyon uygulamalarının sistemi uykuya geçirmesini engelleyebilirsiniz. Ana ekrandaki widget kısayolunu kullanarak ise engelleyici durumuna bakılmaksızın istediğiniz an sistemi zorla uyutabilirsiniz (ve siz manuel uyandırana kadar uykuda kalmasını garantileyebilirsiniz).
+
+---
+
+## 🛠 6. Geliştirme Araçları (IDE) Kurulumu
+
+Linux masaüstünüz (Debian) çalışırken, terminali (`Alt + Enter`) açıp aşağıdaki komutları doğrudan yazarak popüler IDE'leri otomatik kurabilirsiniz:
+
+| IDE | Kurulum Komutu | Açıklama |
+| :--- | :--- | :--- |
+| **IntelliJ IDEA** | `install-intellij` | IntelliJ IDEA Community (ARM64) sürümünü kurar. |
+| **VS Code (Antigravity)** | `install-antigravity` | Antigravity IDE'yi Debian APT deposu üzerinden kurar. |
+| **Node.js (LTS)** | `install-nodejs` | Güncel Node.js (20.x) ve NPM sürümünü kurar. |
+
+Kurulumlar bittikten sonra uygulamaları doğrudan başlatıcı (dmenu `Alt + D`) üzerinden aratarak açabilirsiniz.
