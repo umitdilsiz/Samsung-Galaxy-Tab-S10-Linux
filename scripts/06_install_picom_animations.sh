@@ -15,7 +15,7 @@ proot-distro login debian --shared-tmp -- bash -c "
         libxml2-dev libx11-xcb-dev libxcb1-dev libxcb-composite0-dev \
         libxcb-damage0-dev libxcb-dpms0-dev libxcb-glx0-dev libxcb-image0-dev \
         libxcb-present-dev libxcb-randr0-dev libxcb-render0-dev \
-        libxcb-render-util0-dev libxcb-shape0-dev libxcb-util0-dev \
+        libxcb-render-util0-dev libxcb-shape0-dev libxcb-util-dev \
         libxcb-xfixes0-dev libxcb-xinerama0-dev libxkbcommon-dev libconfig-dev \
         libepoxy-dev libgl1-mesa-dev libpcre2-dev libpcre3-dev libpixman-1-dev libev-dev \
         uthash-dev libevdev-dev
