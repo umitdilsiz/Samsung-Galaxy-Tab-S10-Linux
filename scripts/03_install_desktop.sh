@@ -49,33 +49,33 @@ proot-distro login debian --shared-tmp -- bash -c "
     # Niri-style: Sonsuz sağa kaydırma ve kaydırma animasyonu
     cat << 'NEXTWSEOF' > /home/$USER_NAME/.config/i3/smart_ws_next.sh
 #!/bin/bash
-WIDTH=$(xdotool getdisplaygeometry | awk '{print $1}')
-CURRENT=$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEW=$((CURRENT + 1))
+WIDTH=\$(xdotool getdisplaygeometry | awk '{print \$1}')
+CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
+NEW=\$((CURRENT + 1))
 
 maim --hidecursor /tmp/niri_slide.png
-feh --class "NiriOverlay" -. /tmp/niri_slide.png &
-FEH_PID=$!
+feh --class \"NiriOverlay\" -. /tmp/niri_slide.png &
+FEH_PID=\$!
 
-WINDOW=""
+WINDOW=\"\"
 for i in {1..20}; do
-    WINDOW=$(xdotool search --class "NiriOverlay" | tail -1)
-    if [ -n "$WINDOW" ]; then break; fi
+    WINDOW=\$(xdotool search --class \"NiriOverlay\" | tail -1)
+    if [ -n \"\$WINDOW\" ]; then break; fi
     sleep 0.02
 done
 
-i3-msg "workspace number $NEW" > /dev/null
+i3-msg \"workspace number \$NEW\" > /dev/null
 
-if [ -n "$WINDOW" ]; then
+if [ -n \"\$WINDOW\" ]; then
     STEPS=25
-    STEP_SIZE=$(( WIDTH / STEPS ))
+    STEP_SIZE=\$(( WIDTH / STEPS ))
     for (( i=1; i<=STEPS; i++ )); do
-        OFFSET=$(( -i * STEP_SIZE ))
-        xdotool windowmove $WINDOW $OFFSET 0
+        OFFSET=\$(( -i * STEP_SIZE ))
+        xdotool windowmove \$WINDOW \$OFFSET 0
         sleep 0.008
     done
 fi
-kill $FEH_PID 2>/dev/null
+kill \$FEH_PID 2>/dev/null
 NEXTWSEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_next.sh
 
@@ -83,33 +83,33 @@ NEXTWSEOF
     # Niri-style: Sonsuz sola kaydırma ve kaydırma animasyonu
     cat << 'PREVWSEOF' > /home/$USER_NAME/.config/i3/smart_ws_prev.sh
 #!/bin/bash
-WIDTH=$(xdotool getdisplaygeometry | awk '{print $1}')
-CURRENT=$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEW=$((CURRENT - 1))
+WIDTH=\$(xdotool getdisplaygeometry | awk '{print \$1}')
+CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
+NEW=\$((CURRENT - 1))
 
 maim --hidecursor /tmp/niri_slide.png
-feh --class "NiriOverlay" -. /tmp/niri_slide.png &
-FEH_PID=$!
+feh --class \"NiriOverlay\" -. /tmp/niri_slide.png &
+FEH_PID=\$!
 
-WINDOW=""
+WINDOW=\"\"
 for i in {1..20}; do
-    WINDOW=$(xdotool search --class "NiriOverlay" | tail -1)
-    if [ -n "$WINDOW" ]; then break; fi
+    WINDOW=\$(xdotool search --class \"NiriOverlay\" | tail -1)
+    if [ -n \"\$WINDOW\" ]; then break; fi
     sleep 0.02
 done
 
-i3-msg "workspace number $NEW" > /dev/null
+i3-msg \"workspace number \$NEW\" > /dev/null
 
-if [ -n "$WINDOW" ]; then
+if [ -n \"\$WINDOW\" ]; then
     STEPS=25
-    STEP_SIZE=$(( WIDTH / STEPS ))
+    STEP_SIZE=\$(( WIDTH / STEPS ))
     for (( i=1; i<=STEPS; i++ )); do
-        OFFSET=$(( i * STEP_SIZE ))
-        xdotool windowmove $WINDOW $OFFSET 0
+        OFFSET=\$(( i * STEP_SIZE ))
+        xdotool windowmove \$WINDOW \$OFFSET 0
         sleep 0.008
     done
 fi
-kill $FEH_PID 2>/dev/null
+kill \$FEH_PID 2>/dev/null
 PREVWSEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_prev.sh
 
@@ -117,33 +117,33 @@ PREVWSEOF
     # Aktif pencereyi sağa taşı ve animasyonla geç
     cat << 'MOVENEXTEOF' > /home/$USER_NAME/.config/i3/smart_ws_move_next.sh
 #!/bin/bash
-WIDTH=$(xdotool getdisplaygeometry | awk '{print $1}')
-CURRENT=$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEW=$((CURRENT + 1))
+WIDTH=\$(xdotool getdisplaygeometry | awk '{print \$1}')
+CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
+NEW=\$((CURRENT + 1))
 
 maim --hidecursor /tmp/niri_slide.png
-feh --class "NiriOverlay" -. /tmp/niri_slide.png &
-FEH_PID=$!
+feh --class \"NiriOverlay\" -. /tmp/niri_slide.png &
+FEH_PID=\$!
 
-WINDOW=""
+WINDOW=\"\"
 for i in {1..20}; do
-    WINDOW=$(xdotool search --class "NiriOverlay" | tail -1)
-    if [ -n "$WINDOW" ]; then break; fi
+    WINDOW=\$(xdotool search --class \"NiriOverlay\" | tail -1)
+    if [ -n \"\$WINDOW\" ]; then break; fi
     sleep 0.02
 done
 
-i3-msg "move container to workspace number $NEW; workspace number $NEW" > /dev/null
+i3-msg \"move container to workspace number \$NEW; workspace number \$NEW\" > /dev/null
 
-if [ -n "$WINDOW" ]; then
+if [ -n \"\$WINDOW\" ]; then
     STEPS=25
-    STEP_SIZE=$(( WIDTH / STEPS ))
+    STEP_SIZE=\$(( WIDTH / STEPS ))
     for (( i=1; i<=STEPS; i++ )); do
-        OFFSET=$(( -i * STEP_SIZE ))
-        xdotool windowmove $WINDOW $OFFSET 0
+        OFFSET=\$(( -i * STEP_SIZE ))
+        xdotool windowmove \$WINDOW \$OFFSET 0
         sleep 0.008
     done
 fi
-kill $FEH_PID 2>/dev/null
+kill \$FEH_PID 2>/dev/null
 MOVENEXTEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_move_next.sh
 
@@ -151,33 +151,33 @@ MOVENEXTEOF
     # Aktif pencereyi sola taşı ve animasyonla geç
     cat << 'MOVEPREVEOF' > /home/$USER_NAME/.config/i3/smart_ws_move_prev.sh
 #!/bin/bash
-WIDTH=$(xdotool getdisplaygeometry | awk '{print $1}')
-CURRENT=$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEW=$((CURRENT - 1))
+WIDTH=\$(xdotool getdisplaygeometry | awk '{print \$1}')
+CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
+NEW=\$((CURRENT - 1))
 
 maim --hidecursor /tmp/niri_slide.png
-feh --class "NiriOverlay" -. /tmp/niri_slide.png &
-FEH_PID=$!
+feh --class \"NiriOverlay\" -. /tmp/niri_slide.png &
+FEH_PID=\$!
 
-WINDOW=""
+WINDOW=\"\"
 for i in {1..20}; do
-    WINDOW=$(xdotool search --class "NiriOverlay" | tail -1)
-    if [ -n "$WINDOW" ]; then break; fi
+    WINDOW=\$(xdotool search --class \"NiriOverlay\" | tail -1)
+    if [ -n \"\$WINDOW\" ]; then break; fi
     sleep 0.02
 done
 
-i3-msg "move container to workspace number $NEW; workspace number $NEW" > /dev/null
+i3-msg \"move container to workspace number \$NEW; workspace number \$NEW\" > /dev/null
 
-if [ -n "$WINDOW" ]; then
+if [ -n \"\$WINDOW\" ]; then
     STEPS=25
-    STEP_SIZE=$(( WIDTH / STEPS ))
+    STEP_SIZE=\$(( WIDTH / STEPS ))
     for (( i=1; i<=STEPS; i++ )); do
-        OFFSET=$(( i * STEP_SIZE ))
-        xdotool windowmove $WINDOW $OFFSET 0
+        OFFSET=\$(( i * STEP_SIZE ))
+        xdotool windowmove \$WINDOW \$OFFSET 0
         sleep 0.008
     done
 fi
-kill $FEH_PID 2>/dev/null
+kill \$FEH_PID 2>/dev/null
 MOVEPREVEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_ws_move_prev.sh
 
