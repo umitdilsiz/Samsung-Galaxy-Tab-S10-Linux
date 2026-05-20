@@ -343,14 +343,20 @@ AUTONAMEEOF
 "
 
 echo "[*] IDE ve Geliştirici Betikleri Debian içerisine komut olarak ekleniyor..."
-DEBIAN_ROOT="/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian"
-mkdir -p "$DEBIAN_ROOT/usr/local/bin"
+TMP_INSTALLERS="${TMPDIR:-/data/data/com.termux/files/usr/tmp}/custom_installers"
+mkdir -p "$TMP_INSTALLERS"
+cp scripts/installers/*.sh "$TMP_INSTALLERS/"
 
-for script in scripts/installers/*.sh; do
-    if [ -f "$script" ]; then
-        filename=$(basename "$script" .sh)
-        cmd_name=${filename//_/-}
-        cp "$script" "$DEBIAN_ROOT/usr/local/bin/$cmd_name"
-        chmod +x "$DEBIAN_ROOT/usr/local/bin/$cmd_name"
-    fi
-done
+proot-distro login debian --shared-tmp -- bash -c "
+    mkdir -p /usr/local/bin
+    for script in /tmp/custom_installers/*.sh; do
+        if [ -f \"\$script\" ]; then
+            filename=\$(basename \"\$script\" .sh)
+            cmd_name=\${filename//_/-}
+            cp \"\$script\" \"/usr/local/bin/\$cmd_name\"
+            chmod +x \"/usr/local/bin/\$cmd_name\"
+            sed -i 's/\\r$//' \"/usr/local/bin/\$cmd_name\"
+        fi
+    done
+    rm -rf /tmp/custom_installers
+"
