@@ -40,6 +40,29 @@ proot-distro login debian --shared-tmp -- bash -c "
     chmod 0440 /etc/sudoers.d/$USER_NAME
 "
 
+# ---------------------------------------------------------------
+# proot/Android Uyumluluğu: Sistem Geneli JVM Düzeltmesi
+# ---------------------------------------------------------------
+# JVM tabanlı her uygulama (IntelliJ, Android Studio, vb.) proot altında
+# iki kritik hatayla karşılaşır:
+#   1. LinuxPowerService IOException (pil/güç okuma başarısız)
+#   2. JVM futex uyumsuzluğu -> SIGABRT (tüm oturumu çökertiyor)
+# JAVA_TOOL_OPTIONS otomatik olarak HER JVM başlatmasına uygulanır.
+echo "[*] 5b/8 - Sistem geneli JVM proot düzeltmeleri uygulanıyor..."
+proot-distro login debian --shared-tmp -- bash -c "
+    # /etc/environment: tüm oturumlar için kalıcı
+    if ! grep -q 'JAVA_TOOL_OPTIONS' /etc/environment 2>/dev/null; then
+        echo 'JAVA_TOOL_OPTIONS=\"-XX:+UseSerialGC -XX:-UsePerfData -Djava.util.prefs.systemRoot=/tmp -Xverify:none\"' >> /etc/environment
+    fi
+
+    # /etc/profile.d: login shell'lerde de geçerli olsun
+    cat > /etc/profile.d/proot-jvm-fix.sh << 'PROFILEEOF'
+# proot/Android uyumluluğu: JVM futex SIGABRT ve power service düzeltmesi
+export JAVA_TOOL_OPTIONS=\"-XX:+UseSerialGC -XX:-UsePerfData -Djava.util.prefs.systemRoot=/tmp -Xverify:none\"
+PROFILEEOF
+    chmod +x /etc/profile.d/proot-jvm-fix.sh
+"
+
 echo "[*] 6/8 - i3wm Klavye/HiDPI Optimizasyonları yapılıyor..."
 proot-distro login debian --shared-tmp -- bash -c "
     echo 'Xft.dpi: 144' > /home/$USER_NAME/.Xresources
