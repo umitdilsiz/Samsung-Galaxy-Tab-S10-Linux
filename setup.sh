@@ -75,6 +75,25 @@ source ./scripts/04_setup_shortcuts.sh
 # Enerji Tasarrufu ve Uyku Betiklerinin Ayarlanması
 source ./scripts/05_energy_saver.sh
 
+# GPU Hızlandırma (İsteğe Bağlı)
+echo ""
+echo "================================================================"
+echo "        GPU HIZLANDIRMA (İsteğe Bağlı - Önerilen)               "
+echo "================================================================"
+echo ""
+echo "GPU hızlandırma, ağır uygulamalarda (tarayıcı, IDE, 3D) belirgin"
+echo "performans artışı sağlar. Masaüstü ortamı kararlılık için yazılımsal"
+echo "render kullanmaya devam eder; ağır uygulamaları 'gpu' komutuyla"
+echo "başlatırsınız."
+echo ""
+read -p "GPU hızlandırma kurulsun mu? [E/h]: " gpu_confirm
+gpu_confirm=${gpu_confirm:-E}
+if [[ $gpu_confirm == "e" || $gpu_confirm == "E" || $gpu_confirm == "y" || $gpu_confirm == "Y" ]]; then
+    source ./scripts/06_setup_gpu.sh
+else
+    echo "GPU kurulumu atlandı. İstediğiniz zaman 'bash scripts/06_setup_gpu.sh' ile kurabilirsiniz."
+fi
+
 echo ""
 echo "================================================================"
 echo "[+] KURULUM KUSURSUZ TAMAMLANDI!"

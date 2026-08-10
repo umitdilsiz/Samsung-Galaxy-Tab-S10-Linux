@@ -137,6 +137,14 @@ fi
 FOCUSPREVEOF
     chmod +x /home/$USER_NAME/.config/i3/smart_focus_prev.sh
 
+    # ── .Xmodmap: Sağ Alt → Super_L ─────────────────────────────────────────
+    cat << 'XMODMAPEOF' > /home/$USER_NAME/.Xmodmap
+clear mod4
+keycode 108 = Super_L Super_R
+add mod4 = Super_L Super_R
+XMODMAPEOF
+    chown $USER_NAME:$USER_NAME /home/$USER_NAME/.Xmodmap
+
     # ── libinput-gestures.conf ───────────────────────────────────────────
     # 3 parmak yatay swipe → odak/workspace değiştir
     mkdir -p /home/$USER_NAME/.config
@@ -160,7 +168,7 @@ GESTUREEOF
 #   Samsung Galaxy Tab S10+ │ i3wm Config
 # ════════════════════════════════════════════════════════════
 
-set \$mod Mod1
+set \$mod Mod4
 
 font pango:monospace 10
 
@@ -257,6 +265,12 @@ bindsym \$mod+Shift+e restart
 
 # ── OTOMATİK BAŞLATMA ───────────────────────────────────────
 # Not: i3 exec shell üzerinden geçirmez; shell operatörleri için bash -c gerekir
+
+# Android, fiziksel Windows/Super tuşunu sistem seviyesinde yakalar; X11'e iletmez.
+# Çözüm: Sağ Alt (AltGr) tuşunu X11 içinde Super_L (Mod4) olarak remaple.
+# Sol Alt ve Caps Lock dokunulmaz, sadece Sağ Alt etkilenir.
+exec --no-startup-id xmodmap ~/.Xmodmap
+
 exec --no-startup-id bash -c \"libinput-gestures-setup start 2>/dev/null || true\"
 exec_always --no-startup-id picom -b
 exec_always --no-startup-id ~/.config/i3/autoname_workspaces.py

@@ -115,7 +115,53 @@ Bu projede yer alan uyku modu betikleri (`sleep_linux.sh` ve `wake_linux.sh`), *
 
 ---
 
-## 🛠 6. Geliştirme Araçları (IDE) Kurulumu
+## 🎮 6. GPU Hızlandırma (Immortalis-G720)
+
+Samsung Galaxy Tab S10+ cihazı, MediaTek Dimensity 9300+ işlemci içerisindeki **ARM Immortalis-G720** GPU'sunu taşır. Bu GPU için açık kaynak Linux sürücüsü bulunmadığından (Qualcomm Adreno cihazlarındaki Turnip sürücüsü gibi), **VirGL → ANGLE → Vulkan** çeviri zinciri kullanılarak donanımsal hızlandırma sağlanır.
+
+### Mimari
+
+```
+Uygulama (proot/Debian) → Mesa virpipe → VirGL Sunucu → ANGLE → Vulkan → Immortalis-G720 GPU
+```
+
+### Kurulum
+
+GPU hızlandırma, ana `setup.sh` kurulumu sırasında isteğe bağlı olarak kurulur. Sonradan eklemek isterseniz:
+```bash
+cd Samsung-Galaxy-Tab-S10-Linux
+bash scripts/06_setup_gpu.sh
+```
+
+### Kullanım (Hibrit Yaklaşım)
+
+Kararlılık için masaüstü ortamı (i3wm) yazılımsal render ile çalışır. **Ağır uygulamalar** `gpu` wrapper komutuyla GPU'ya yönlendirilir:
+
+```bash
+# GPU durumunu kontrol et
+gpu --info
+
+# Tarayıcıyı GPU ile aç
+gpu falkon --no-sandbox
+
+# OpenGL testi
+gpu glxgears
+
+# Benchmark
+gpu --benchmark
+```
+
+| Komut | İşlem |
+| :--- | :--- |
+| `gpu <uygulama>` | Uygulamayı donanım hızlandırmalı olarak başlatır |
+| `gpu --info` | GPU ve render durumunu gösterir |
+| `gpu --benchmark` | glmark2/glxgears ile performans testi yapar |
+
+> **Not:** GPU sunucusu `start-dev.sh` ile otomatik olarak başlar. Durum çubuğunda "GPU: ON/OFF" göstergesi ile aktif olup olmadığını takip edebilirsiniz.
+
+---
+
+## 🛠 7. Geliştirme Araçları (IDE) Kurulumu
 
 Linux masaüstünüz (Debian) çalışırken, terminali (`Alt + Enter`) açıp aşağıdaki komutları doğrudan yazarak popüler IDE'leri otomatik kurabilirsiniz:
 
@@ -126,3 +172,4 @@ Linux masaüstünüz (Debian) çalışırken, terminali (`Alt + Enter`) açıp a
 | **Node.js (LTS)** | `install-nodejs` | Güncel Node.js (20.x) ve NPM sürümünü kurar. |
 
 Kurulumlar bittikten sonra uygulamaları doğrudan başlatıcı (dmenu `Alt + D`) üzerinden aratarak açabilirsiniz.
+
