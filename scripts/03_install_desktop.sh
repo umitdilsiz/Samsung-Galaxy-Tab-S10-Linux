@@ -272,7 +272,7 @@ bindsym \$mod+Shift+e restart
 exec --no-startup-id xmodmap ~/.Xmodmap
 
 exec --no-startup-id bash -c \"libinput-gestures-setup start 2>/dev/null || true\"
-exec_always --no-startup-id picom -b
+exec_always --no-startup-id picom --backend xrender -b
 exec_always --no-startup-id ~/.config/i3/autoname_workspaces.py
 
 # ── DURUM ÇUBUĞU ────────────────────────────────────────────

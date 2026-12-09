@@ -117,12 +117,12 @@ Bu projede yer alan uyku modu betikleri (`sleep_linux.sh` ve `wake_linux.sh`), *
 
 ## 🎮 6. GPU Hızlandırma (Immortalis-G720)
 
-Samsung Galaxy Tab S10+ cihazı, MediaTek Dimensity 9300+ işlemci içerisindeki **ARM Immortalis-G720** GPU'sunu taşır. Bu GPU için açık kaynak Linux sürücüsü bulunmadığından (Qualcomm Adreno cihazlarındaki Turnip sürücüsü gibi), **VirGL → ANGLE → Vulkan** çeviri zinciri kullanılarak donanımsal hızlandırma sağlanır.
+Samsung Galaxy Tab S10+ cihazı, MediaTek Dimensity 9300+ işlemci içerisindeki **ARM Immortalis-G720** GPU'sunu taşır. Bu GPU için açık kaynak Linux sürücüsü bulunmadığından (Qualcomm Adreno cihazlarındaki Turnip sürücüsü gibi), `~/vgl angle=vulkan` ve `mesa-vulkan-icd-wrapper` kullanılarak **VirGL → ANGLE → Vulkan** çeviri zinciri ile donanımsal hızlandırma sağlanır.
 
 ### Mimari
 
 ```
-Uygulama (proot/Debian) → Mesa virpipe → VirGL Sunucu → ANGLE → Vulkan → Immortalis-G720 GPU
+Uygulama (proot/Debian) → Mesa virpipe → ~/vgl (ANGLE → Vulkan) → mesa-vulkan-icd-wrapper → Immortalis-G720 GPU
 ```
 
 ### Kurulum
@@ -135,17 +135,17 @@ bash scripts/06_setup_gpu.sh
 
 ### Kullanım (Hibrit Yaklaşım)
 
-Kararlılık için masaüstü ortamı (i3wm) yazılımsal render ile çalışır. **Ağır uygulamalar** `gpu` wrapper komutuyla GPU'ya yönlendirilir:
+Kararlılık için masaüstü ortamı (i3wm) yazılımsal render (`LIBGL_ALWAYS_SOFTWARE=1`) ile çalışır. **Ağır uygulamalar** `gpu` wrapper komutuyla GPU'ya yönlendirilir:
 
 ```bash
 # GPU durumunu kontrol et
 gpu --info
 
+# Doğrulama (GL_RENDERER = virgl (ANGLE (ARM, Vulkan ...)) görünmelidir)
+gpu glxgears -info
+
 # Tarayıcıyı GPU ile aç
 gpu falkon --no-sandbox
-
-# OpenGL testi
-gpu glxgears
 
 # Benchmark
 gpu --benchmark
@@ -157,7 +157,7 @@ gpu --benchmark
 | `gpu --info` | GPU ve render durumunu gösterir |
 | `gpu --benchmark` | glmark2/glxgears ile performans testi yapar |
 
-> **Not:** GPU sunucusu `start-dev.sh` ile otomatik olarak başlar. Durum çubuğunda "GPU: ON/OFF" göstergesi ile aktif olup olmadığını takip edebilirsiniz.
+> **Not:** GPU sunucusu `start-dev.sh` içinde `~/vgl angle=vulkan` ile otomatik olarak başlar. Durum çubuğunda "GPU: ON/OFF" göstergesi ile aktif olup olmadığını takip edebilirsiniz.
 
 ---
 
@@ -172,4 +172,3 @@ Linux masaüstünüz (Debian) çalışırken, terminali (`Alt + Enter`) açıp a
 | **Node.js (LTS)** | `install-nodejs` | Güncel Node.js (20.x) ve NPM sürümünü kurar. |
 
 Kurulumlar bittikten sonra uygulamaları doğrudan başlatıcı (dmenu `Alt + D`) üzerinden aratarak açabilirsiniz.
-
