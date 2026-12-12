@@ -64,7 +64,7 @@ proot-distro login debian --shared-tmp -- bash -c "
 # Kullanım:
 #   gpu <uygulama> [argümanlar...]
 #   gpu glxgears
-#   gpu falkon --no-sandbox
+#   gpu firefox-esr
 #   gpu glmark2
 #   gpu --info            # GPU durumunu göster
 #   gpu --benchmark       # Hızlı benchmark çalıştır
@@ -87,7 +87,7 @@ show_info() {
         echo -e \"  VirGL Sunucusu : \${GREEN}✓ Aktif\${NC}\"
     else
         echo -e \"  VirGL Sunucusu : \${RED}✗ Kapalı\${NC}\"
-        echo -e \"  \${YELLOW}→ start-dev.sh çalıştığında otomatik başlar\${NC}\"
+        echo -e \"  \${YELLOW}→ start-xfce.sh veya start-i3.sh ile otomatik başlar\${NC}\"
         echo -e \"  \${YELLOW}→ Veya Termux'ta: virgl_test_server_android &\${NC}\"
     fi
     echo \"\"
@@ -172,7 +172,7 @@ if [ \$# -eq 0 ]; then
     echo \"\"
     echo \"Örnekler:\"
     echo \"  gpu glxgears            # OpenGL test\"
-    echo \"  gpu falkon --no-sandbox # Tarayıcı (GPU ile)\"
+    echo \"  gpu firefox-esr         # Tarayıcı (GPU ile)\"
     echo \"  gpu glmark2             # Benchmark\"
     echo \"  gpu --info              # GPU durumunu göster\"
     echo \"  gpu --benchmark         # Benchmark çalıştır\"
@@ -216,7 +216,7 @@ proot-distro login debian --shared-tmp -- bash -c "
         cat >> \"\$BLOCKS_CONF\" << 'GPUBLOCKEOF'
 
 [gpu]
-command=if [ -S /tmp/.virgl_test ]; then printf "GPU: ON\n\n#50FA7B\n"; else printf "GPU: OFF\n\n#6272A4\n"; fi
+command=if [ -S /tmp/.virgl_test ]; then printf \"GPU: ON\n\n#50FA7B\n\"; else printf \"GPU: OFF\n\n#6272A4\n\"; fi
 interval=5
 GPUBLOCKEOF
         echo '  ✓ GPU durumu i3blocks çubuğuna eklendi.'
@@ -231,15 +231,15 @@ echo ""
 echo "KULLANIM REHBERİ:"
 echo "────────────────────────────────────────────────────────────────"
 echo ""
-echo "  GPU sunucusu start-dev.sh ile otomatik başlar (virgl_test_server_android)."
+echo "  GPU sunucusu start-xfce.sh / start-i3.sh ile otomatik başlar."
 echo ""
 echo "  Debian içinde GPU ile uygulama çalıştırmak için:"
-echo "    gpu falkon --no-sandbox    # Tarayıcıyı GPU ile aç"
+echo "    gpu firefox-esr            # Tarayıcıyı GPU ile aç"
 echo "    gpu glxgears -info         # OpenGL ve Mali GPU doğrulaması"
 echo "    gpu --info                 # GPU durumunu kontrol et"
 echo "    gpu --benchmark            # Performans testi"
 echo ""
-echo "  NOT: Masaüstü (i3wm) kararlılık için yazılımsal render"
+echo "  NOT: Masaüstü kararlılık için yazılımsal render"
 echo "  (LIBGL_ALWAYS_SOFTWARE=1) kullanır. Ağır uygulamaları 'gpu'"
 echo "  komutuyla başlatın."
 echo ""
