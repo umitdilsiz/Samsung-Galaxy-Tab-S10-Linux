@@ -6,27 +6,26 @@
 # ═══════════════════════════════════════════════════════════════════
 #
 # Mimari:
-#   Uygulama (proot) → Mesa virpipe → ~/vgl (ANGLE → Vulkan) → Mali GPU
+#   Uygulama (proot) → Mesa virpipe → virgl_test_server_android → Mali GPU
 #
-# Mali/Immortalis GPU'larda açık kaynak Linux sürücüsü yoktur.
-# Bu yüzden VirGL + ANGLE (Vulkan backend) + mesa-vulkan-icd-wrapper
-# zinciri kullanılır. Masaüstü ortamı kararlılık için yazılımsal render
-# (LIBGL_ALWAYS_SOFTWARE=1) ile çalışır; ağır uygulamalar "gpu" wrapper
-# komutu ile GPU'ya yönlendirilir.
+# Termux'un resmi virglrenderer-android paketi, ek ANGLE/Vulkan
+# katmanına gerek kalmadan doğrudan Android'in native Mali-G720
+# OpenGL ES sürücüsüne bağlanır. Masaüstü ortamı kararlılık için
+# yazılımsal render (LIBGL_ALWAYS_SOFTWARE=1) ile çalışır; ağır
+# uygulamalar "gpu" wrapper komutu ile GPU'ya yönlendirilir.
 # ═══════════════════════════════════════════════════════════════════
 
 echo ""
 echo "================================================================"
-echo "    GPU HIZLANDIRMA KURULUMU (Immortalis-G720 / ANGLE-Vulkan)   "
+echo "    GPU HIZLANDIRMA KURULUMU (Immortalis-G720 / VirGL-Android)  "
 echo "================================================================"
 echo ""
 
-# ─── Adım 1: Termux tarafı — GPU paketleri, vgl ve Mali Vulkan ICD ──
-echo "[GPU 1/4] Termux GPU paketleri ve Mali Vulkan ICD yaması kuruluyor..."
-echo "  (which, virglrenderer, virglrenderer-android, angle-android, vulkan-loader-generic, openssl)"
+# ─── Adım 1: Termux tarafı — paket güncelleme ve virglrenderer-android ──
+echo "[GPU 1/4] Termux paketleri güncelleniyor ve virglrenderer-android kuruluyor..."
 
 while true; do
-    if pkg install -y which virglrenderer virglrenderer-android angle-android vulkan-loader-generic openssl 2>&1; then
+    if pkg upgrade -y && pkg install -y virglrenderer-android 2>&1; then
         break
     fi
     echo ""
@@ -40,45 +39,7 @@ while true; do
     fi
 done
 
-# Mali Vulkan ICD düzeltmesi (yazılım ICD kaldırılıp Mesa wrapper kurulur)
-echo "  Mali Vulkan ICD düzeltmesi uygulanıyor..."
-pkg remove -y '*icd-swrast' 2>/dev/null || true
-
-while true; do
-    if wget -qO ~/mesa-vulkan-icd-wrapper_25.0.0-1_aarch64.deb \
-        "https://github.com/ar37-rs/virgl-angle/releases/download/latest/mesa-vulkan-icd-wrapper_25.0.0-1_aarch64.deb" && \
-        dpkg -i ~/mesa-vulkan-icd-wrapper_25.0.0-1_aarch64.deb; then
-        rm -f ~/mesa-vulkan-icd-wrapper_25.0.0-1_aarch64.deb
-        break
-    fi
-    echo ""
-    echo "⚠️  mesa-vulkan-icd-wrapper indirilemedi veya kurulamadı."
-    read -p "   Tekrar denemek istiyor musunuz? [E/h]: " retry
-    retry=${retry:-E}
-    if [[ $retry != "e" && $retry != "E" && $retry != "y" && $retry != "Y" ]]; then
-        echo "GPU kurulumu iptal edildi."
-        exit 1
-    fi
-done
-
-# vgl başlatıcısını indir
-echo "  vgl başlatıcısı indiriliyor..."
-while true; do
-    if wget -qO ~/vgl "https://github.com/ar37-rs/virgl-angle/raw/refs/heads/main/vgl"; then
-        chmod +x ~/vgl
-        break
-    fi
-    echo ""
-    echo "⚠️  vgl betiği indirilemedi."
-    read -p "   Tekrar denemek istiyor musunuz? [E/h]: " retry
-    retry=${retry:-E}
-    if [[ $retry != "e" && $retry != "E" && $retry != "y" && $retry != "Y" ]]; then
-        echo "GPU kurulumu iptal edildi."
-        exit 1
-    fi
-done
-
-echo "  ✓ Termux GPU paketleri, Mali Vulkan ICD yaması ve ~/vgl kuruldu."
+echo "  ✓ virglrenderer-android kuruldu."
 echo ""
 
 # ─── Adım 2: Debian tarafı — Mesa ve GL araçlarını kur ──────────────
@@ -127,7 +88,7 @@ show_info() {
     else
         echo -e \"  VirGL Sunucusu : \${RED}✗ Kapalı\${NC}\"
         echo -e \"  \${YELLOW}→ start-dev.sh çalıştığında otomatik başlar\${NC}\"
-        echo -e \"  \${YELLOW}→ Veya Termux'ta: ~/vgl angle=vulkan\${NC}\"
+        echo -e \"  \${YELLOW}→ Veya Termux'ta: virgl_test_server_android &\${NC}\"
     fi
     echo \"\"
 
@@ -157,18 +118,18 @@ show_info() {
         GL_VER=\$(echo \"\$GLX_OUT\" | grep \"OpenGL version\" | cut -d: -f2- | xargs)
     fi
 
-    if echo \"\$RENDERER\" | grep -qi \"virgl\" && echo \"\$RENDERER\" | grep -qiE \"angle|vulkan\"; then
+    if echo \"\$RENDERER\" | grep -qi \"virgl\" && echo \"\$RENDERER\" | grep -qiE \"mali|immortalis|angle|vulkan\"; then
         echo -e \"  Renderer       : \${GREEN}\$RENDERER\${NC}\"
         [ -n \"\$VENDOR\" ] && echo -e \"  Vendor         : \$VENDOR\"
         [ -n \"\$GL_VER\" ] && echo -e \"  OpenGL Sürümü  : \$GL_VER\"
         echo \"\"
-        echo -e \"  \${GREEN}✓ Donanım hızlandırma aktif (ANGLE → Vulkan → Mali GPU)\${NC}\"
+        echo -e \"  \${GREEN}✓ Donanım hızlandırma aktif (VirGL → Mali GPU)\${NC}\"
     elif echo \"\$RENDERER\" | grep -qi \"virgl\|virpipe\"; then
         echo -e \"  Renderer       : \${YELLOW}\$RENDERER\${NC}\"
         [ -n \"\$VENDOR\" ] && echo -e \"  Vendor         : \$VENDOR\"
         [ -n \"\$GL_VER\" ] && echo -e \"  OpenGL Sürümü  : \$GL_VER\"
         echo \"\"
-        echo -e \"  \${YELLOW}⚠ VirGL aktif ancak ANGLE/Vulkan doğrulanamadı\${NC}\"
+        echo -e \"  \${YELLOW}⚠ VirGL aktif (donanım adı doğrulanamadı)\${NC}\"
     elif [ -n \"\$RENDERER\" ]; then
         echo -e \"  Renderer       : \${YELLOW}\$RENDERER\${NC}\"
         [ -n \"\$VENDOR\" ] && echo -e \"  Vendor         : \$VENDOR\"
@@ -210,11 +171,11 @@ if [ \$# -eq 0 ]; then
     echo -e \"\${YELLOW}Kullanım:\${NC} gpu <uygulama> [argümanlar...]\"
     echo \"\"
     echo \"Örnekler:\"
-    echo \"  gpu glxgears          # OpenGL test\"
+    echo \"  gpu glxgears            # OpenGL test\"
     echo \"  gpu falkon --no-sandbox # Tarayıcı (GPU ile)\"
-    echo \"  gpu glmark2           # Benchmark\"
-    echo \"  gpu --info            # GPU durumunu göster\"
-    echo \"  gpu --benchmark       # Benchmark çalıştır\"
+    echo \"  gpu glmark2             # Benchmark\"
+    echo \"  gpu --info              # GPU durumunu göster\"
+    echo \"  gpu --benchmark         # Benchmark çalıştır\"
     exit 0
 fi
 
@@ -243,11 +204,15 @@ echo ""
 # ─── Adım 4: i3blocks'a GPU göstergesi ekle ─────────────────────────
 echo "[GPU 4/4] i3blocks GPU durumu göstergesi ekleniyor..."
 proot-distro login debian --shared-tmp -- bash -c "
-    BLOCKS_CONF=\"/home/$USER_NAME/.config/i3/i3blocks.conf\"
+    TARGET_USER=\"$USER_NAME\"
+    if [ -z \"\$TARGET_USER\" ]; then
+        TARGET_USER=\$(ls /home 2>/dev/null | head -n 1)
+    fi
+    BLOCKS_CONF=\"/home/\$TARGET_USER/.config/i3/i3blocks.conf\"
 
     if grep -q '\[gpu\]' \"\$BLOCKS_CONF\" 2>/dev/null; then
         echo '  GPU bloğu zaten mevcut, atlanıyor.'
-    else
+    elif [ -f \"\$BLOCKS_CONF\" ]; then
         cat >> \"\$BLOCKS_CONF\" << 'GPUBLOCKEOF'
 
 [gpu]
@@ -266,11 +231,11 @@ echo ""
 echo "KULLANIM REHBERİ:"
 echo "────────────────────────────────────────────────────────────────"
 echo ""
-echo "  GPU sunucusu start-dev.sh ile otomatik başlar (~/vgl angle=vulkan)."
+echo "  GPU sunucusu start-dev.sh ile otomatik başlar (virgl_test_server_android)."
 echo ""
 echo "  Debian içinde GPU ile uygulama çalıştırmak için:"
 echo "    gpu falkon --no-sandbox    # Tarayıcıyı GPU ile aç"
-echo "    gpu glxgears -info         # OpenGL ve Mali Vulkan doğrulaması"
+echo "    gpu glxgears -info         # OpenGL ve Mali GPU doğrulaması"
 echo "    gpu --info                 # GPU durumunu kontrol et"
 echo "    gpu --benchmark            # Performans testi"
 echo ""

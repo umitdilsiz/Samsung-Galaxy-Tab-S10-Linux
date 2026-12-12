@@ -8,7 +8,6 @@ cat > ~/.shortcuts/start-dev.sh << EOF
 termux-wake-lock
 pkill -9 -f "termux.x11" 2>/dev/null || true
 pkill -9 -f "pulseaudio" 2>/dev/null || true
-[ -x "\$HOME/vgl" ] && "\$HOME/vgl" q 2>/dev/null || true
 pkill -9 -f "virgl" 2>/dev/null || true
 rm -f "\$TMPDIR"/.virgl_test 2>/dev/null || true
 
@@ -16,18 +15,18 @@ pulseaudio --start --exit-idle-time=-1
 export PULSE_SERVER=127.0.0.1
 
 # ── GPU Sunucusunu Başlat (varsa) ────────────────────────────────
-# Mali/Immortalis GPU: ~/vgl angle=vulkan (ANGLE → Vulkan → Mali)
-if [ -x "\$HOME/vgl" ]; then
-    echo "    GPU sunucusu başlatılıyor (vgl angle=vulkan)..."
-    "\$HOME/vgl" angle=vulkan
-    sleep 2
+# Mali/Immortalis GPU: virgl_test_server_android (Resmi Termux VirGL)
+if command -v virgl_test_server_android &>/dev/null; then
+    echo "    GPU sunucusu başlatılıyor (virgl_test_server_android)..."
+    virgl_test_server_android &
+    sleep 1
     if [ -S "\$TMPDIR/.virgl_test" ]; then
-        echo "    ✓ GPU sunucusu aktif (ANGLE → Vulkan)."
+        echo "    ✓ GPU sunucusu aktif (VirGL → Mali GPU)."
     else
         echo "    ⚠️  GPU soketi oluşmadı. Yazılımsal render ile devam ediliyor."
     fi
 else
-    echo "    ℹ️  ~/vgl bulunamadı. Yazılımsal render ile çalışılacak."
+    echo "    ℹ️  virgl_test_server_android bulunamadı. Yazılımsal render ile çalışılacak."
     echo "       GPU kurmak için: bash ~/Samsung-Galaxy-Tab-S10-Linux/scripts/06_setup_gpu.sh"
 fi
 
@@ -57,8 +56,7 @@ proot-distro login debian --user $USER_NAME --shared-tmp -- bash -c "
 "
 
 # Temizlik: GPU sunucusunu ve soketi durdur
-[ -x "\$HOME/vgl" ] && "\$HOME/vgl" q 2>/dev/null || true
-pkill -f "virgl" 2>/dev/null || true
+pkill -f "virgl_test_server_android" 2>/dev/null || true
 rm -f "\$TMPDIR"/.virgl_test 2>/dev/null || true
 termux-wake-unlock
 EOF
