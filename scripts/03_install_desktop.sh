@@ -3,7 +3,7 @@
 echo "[*] 4/8 - Termux Native XFCE4, i3wm ve Firefox kuruluyor (PRoot'suz, yüksek performans)..."
 while true; do
     if pkg install -y \
-        xfce4 xfce4-goodies xfce4-terminal thunar mousepad \
+        xfce4 xfce4-goodies xfce4-genmon-plugin xfce4-terminal thunar mousepad \
         firefox i3 dmenu dbus xorg-xrdb jq; then
         break
     fi
