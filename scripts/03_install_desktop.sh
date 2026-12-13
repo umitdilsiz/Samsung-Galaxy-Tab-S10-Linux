@@ -4,7 +4,7 @@ echo "[*] 4/8 - Termux Native XFCE4, i3wm ve Firefox kuruluyor (PRoot'suz, yüks
 while true; do
     if pkg install -y \
         xfce4 xfce4-goodies xfce4-terminal thunar mousepad \
-        firefox i3 i3blocks dmenu dbus xorg-xrdb jq; then
+        firefox i3 dmenu dbus xorg-xrdb jq; then
         break
     fi
     echo ""
@@ -44,7 +44,6 @@ else
         echo "ON" > "$FILE"
     fi
 fi
-pkill -RTMIN+1 i3blocks 2>/dev/null || true
 SLEEPEOF
 chmod +x ~/.config/i3/toggle_sleep.sh
 
@@ -72,22 +71,25 @@ keycode 108 = Super_L Super_R
 add mod4 = Super_L Super_R
 XMODMAPEOF
 
-# Termux Native i3wm config
-cat > ~/.config/i3/i3blocks.conf << 'BLOCKSEOF'
-[sleep]
-command=if [ -f "$TMPDIR/sleep_switch_status" ] && [ "$(cat "$TMPDIR/sleep_switch_status")" = "OFF" ]; then printf "Sleep: OFF\n\n#FF5555\n"; else printf "Sleep: ON\n\n#50FA7B\n"; fi
-interval=2
-signal=1
-
-[gpu]
-command=if [ -S "$TMPDIR/.virgl_test" ]; then printf "GPU: ON\n\n#50FA7B\n"; else printf "GPU: OFF\n\n#6272A4\n"; fi
-interval=5
-
-[time]
-command=date '+Time: %Y-%m-%d %H:%M'
-interval=5
-color=#F1FA8C
-BLOCKSEOF
+# Termux Native i3bar durum çubuğu (ek paket gerektirmez)
+cat > ~/.config/i3/status.sh << 'STATUSEOF'
+#!/data/data/com.termux/files/usr/bin/bash
+while true; do
+    if [ -f "$TMPDIR/sleep_switch_status" ] && [ "$(cat "$TMPDIR/sleep_switch_status")" = "OFF" ]; then
+        SLEEP="Sleep: OFF"
+    else
+        SLEEP="Sleep: ON"
+    fi
+    if [ -S "$TMPDIR/.virgl_test" ]; then
+        GPU="GPU: ON"
+    else
+        GPU="GPU: OFF"
+    fi
+    echo "$SLEEP | $GPU | $(date '+%Y-%m-%d %H:%M')"
+    sleep 2
+done
+STATUSEOF
+chmod +x ~/.config/i3/status.sh
 
 cat > ~/.config/i3/config << 'I3EOF'
 set $mod Mod4
@@ -124,7 +126,7 @@ bindsym $mod+Shift+e restart
 exec --no-startup-id xmodmap ~/.Xmodmap
 
 bar {
-    status_command i3blocks -c ~/.config/i3/i3blocks.conf
+    status_command bash ~/.config/i3/status.sh
     position bottom
 }
 I3EOF
