@@ -1,34 +1,21 @@
-# Galaxy Tab S10+ Termux Linux (XFCE4 + i3wm) Geliştirici Ortamı
+# Galaxy Tab S10+ Termux Native Linux (XFCE4 + i3wm + Hibrit Debian)
 
-Bu depo, Samsung Galaxy Tab S10+ (MediaTek Dimensity 9300+ / Immortalis-G720) gibi Android 14+ cihazlarda Termux ve PRoot kullanarak tam yetkili, GPU hızlandırmalı ve çift masaüstü destekli (**XFCE4** ve **i3wm**) bir Debian Linux ortamı kurmanızı sağlar.
+Bu branch (`native-desktop`), Samsung Galaxy Tab S10+ (MediaTek Dimensity 9300+ / Immortalis-G720) üzerinde **PRoot gecikmesi olmadan** doğrudan **Termux Native** hızında çalışan **XFCE4**, **i3wm** ve **Firefox** ortamı kurar; glibc / `.deb` gerektiren IDE ve geliştirme araçlarını ise arka plandaki **Debian katmanından** tek tıkla (menüden veya terminalden `deb` yazmadan) aynı ekranda açar.
 
 ## 🌟 Öne Çıkan Özellikler
 
-* **Çift Masaüstü Seçeneği:** Klasik/tablet uyumlu **XFCE4** (`start-xfce.sh`) ve klavye odaklı **i3wm** (`start-i3.sh`) birlikte kurulur; dilediğiniz arayüzle başlatabilirsiniz.
-* **GPU Hızlandırma:** Resmi Termux `virglrenderer-android` (`virgl_test_server_android`) paketi ile doğrudan **Mali-G720-Immortalis MC12** donanım hızlandırması.
-* **Sorunsuz Tarayıcı:** proot uyumlu **Firefox ESR** varsayılan tarayıcı olarak gelir; menüden veya kısayoldan açıldığında GPU sunucusu aktifse otomatik olarak GPU ile başlar.
-* **Klavye ve Türkçe Desteği:** i3wm için **Sağ Alt (AltGr)** tuşu `Mod4` (Super) olarak eşlenir; sistem genelinde `C.UTF-8` locale aktif edilir.
-* **Enerji Tasarrufu:** Ekran kapandığında PRoot/X11 süreçlerini donduran MacroDroid/Tasker uyumlu uyku betikleri.
+* **Gerçek Native'e Yakın Performans:** XFCE4, i3wm, Firefox, Thunar ve Terminal PRoot olmadan doğrudan Android ARM64 çekirdeğinde çalışır (`ptrace` gecikmesi yok).
+* **Sıfır Manuel Ayar:** XFCE4 Compositor (gölge/efekt) kurulumda otomatik kapatılır; tıklanabilir **Sleep: ON/OFF** panel betiği hazır gelir.
+* **Otomatik Debian Uygulama Köprüsü (`sync-debian-apps`):** `install-intellij`, `install-antigravity` veya Debian'a kurduğunuz herhangi bir GUI uygulama otomatik olarak XFCE menüsüne ve terminal PATH'ine eklenir — `deb <uygulama>` yazmanıza gerek kalmaz.
+* **GPU Hızlandırma:** Resmi Termux `virglrenderer-android` (`virgl_test_server_android`) ile Mali-G720-Immortalis MC12 desteği.
 
 ---
 
-## 📌 1. Ön Hazırlık (Zorunlu)
-
-1. **Uygulamaları İndirin:** Termux ve Termux-X11 uygulamalarını Google Play yerine **F-Droid** veya GitHub üzerinden indirin.
-2. **Android İzinleri:**
-   * `Ayarlar > Uygulamalar > Termux` → **"Diğer uygulamaların üzerinde görüntüle"** iznini verin.
-   * Termux ve Termux-X11 için pil optimizasyonunu **"Kısıtlanmamış / Sınırsız"** yapın.
-3. **Termux-X11 Ayarı:**
-   * Termux-X11 → `Preferences` → **`Prefer scancodes`** seçeneğini **AÇIK** yapın.
-   * `Display resolution mode` ayarını **Scaled** yapın.
-
----
-
-## 🚀 2. Kurulum
+## 🚀 Kurulum
 
 ```bash
 pkg update && pkg install git -y
-git clone https://github.com/umitdilsiz/Samsung-Galaxy-Tab-S10-Linux.git
+git clone -b native-desktop https://github.com/umitdilsiz/Samsung-Galaxy-Tab-S10-Linux.git
 cd Samsung-Galaxy-Tab-S10-Linux
 chmod +x setup.sh
 bash setup.sh
@@ -36,89 +23,27 @@ bash setup.sh
 
 ---
 
-## ⚠️ 3. Android Phantom Process Kısıtlamasını Kaldırma
-
-Android'in arka plan işlem sınırını (`signal 9` çökmesini) kaldırmak için:
-
-### Yöntem 1 (Önerilen — Android 14+ / Galaxy Tab S10+ / One UI 6+)
-1. `Ayarlar > Tablet hakkında > Yazılım bilgileri` → `Yapı numarası` yazısına 7 kez dokunup **Geliştirici Seçenekleri**'ni açın.
-2. `Ayarlar > Geliştirici Seçenekleri` → **"Alt işlemlerin kısıtlamalarını devre dışı bırak"** (*Disable child process restrictions*) seçeneğini **AÇIK** yapın.
-3. Tableti **yeniden başlatın**.
-
-### Yöntem 2 (Yedek — Şalter görünmüyorsa veya Android 12–13)
-Termux'ta `pkg install -y android-tools` kurup Kablosuz Hata Ayıklama üzerinden `adb pair` / `adb connect` sonrası şu komutları çalıştırın ve tableti yeniden başlatın:
-```bash
-adb shell device_config put activity_manager max_phantom_processes 2147483647
-adb shell settings put global settings_enable_monitor_phantom_procs false
-```
-
----
-
-## ⌨️ 4. Kullanım ve Kısayollar
-
-Dilediğiniz masaüstünü Termux'tan veya Termux:Widget üzerinden başlatabilirsiniz:
+## ⌨️ Başlatma
 
 ```bash
-# Klasik / tablet uyumlu masaüstü (XFCE4)
+# Klasik / tablet uyumlu masaüstü (Termux Native XFCE4)
 bash ~/.shortcuts/start-xfce.sh
 
-# Klavye odaklı hafif pencere yöneticisi (i3wm)
+# Klavye odaklı hafif pencere yöneticisi (Termux Native i3wm)
 bash ~/.shortcuts/start-i3.sh
 ```
-*(Geriye dönük uyumluluk için `start-dev.sh` doğrudan `start-i3.sh` betiğini çalıştırır.)*
 
-### i3wm Kısayolları (**Sağ Alt / AltGr** = Mod tuşu)
-
-| Kısayol | İşlem |
-| :--- | :--- |
-| `Sağ Alt + Enter` | Terminali Aç (xfce4-terminal) |
-| `Sağ Alt + D` | Uygulama Başlatıcıyı Aç (dmenu) |
-| `Sağ Alt + E` | Dosya Yöneticisini Aç (Thunar) |
-| `Sağ Alt + Shift + F` | Tarayıcıyı Aç (Otomatik GPU + Firefox ESR) |
-| `Sağ Alt + Shift + S` | Uyku Engelleyici Aç/Kapat |
-| `Sağ Alt + Shift + Q` | Aktif Pencereyi Kapat |
-| `Sağ Alt + F` | Tam Ekran Geçişi |
-| `Sağ Alt + Yön Tuşları` | Pencereler Arası Geçiş |
+> **XFCE4 Sleep: ON/OFF Panel Göstergesi:** Panelde sağ tıklayıp `Panel → Add New Items → Generic Monitor` ekleyin ve komut olarak `bash ~/.config/xfce4/sleep_genmon.sh` (Period: `2` sn) girin.
 
 ---
 
-## 🔋 5. Uyku Modu (Energy Saver) ve Otomasyon
+## 🛠 IDE ve Uygulama Kurulumu
 
-Kurulum sırasında `Debian_uyut.macro` ve `Debian_uyandir.macro` dosyaları tabletinizin **İndirilenler/macrodroid_macros** klasörüne kopyalanır. Ekran kapandığında PRoot/X11 süreçlerini dondurur, açıldığında kaldığınız yerden devam ettirir.
+Terminalde doğrudan şu komutları yazmanız yeterlidir; kurulum bitince uygulamalar otomatik olarak XFCE menüsüne eklenir:
 
----
-
-## 🎮 6. GPU Hızlandırma (Immortalis-G720)
-
-Termux'un resmi **`virglrenderer-android`** (`virgl_test_server_android`) paketi üzerinden doğrudan Android'in native Mali-G720-Immortalis sürücüsüne bağlanır.
-
-```
-Uygulama (proot/Debian) → Mesa virpipe → virgl_test_server_android → Mali-G720-Immortalis MC12
-```
-
-### Kurulum (sonradan eklemek için)
-```bash
-cd ~/Samsung-Galaxy-Tab-S10-Linux
-bash scripts/06_setup_gpu.sh
-```
-
-### Kullanım
-Masaüstü kararlılık için yazılımsal render (`LIBGL_ALWAYS_SOFTWARE=1`) ile çalışır; Firefox otomatik GPU ile açılır, diğer 3D/OpenGL uygulamaları `gpu` komutuyla donanım hızlandırmalı başlatılabilir:
-
-```bash
-gpu --info            # GPU ve renderer durumunu doğrular (Mali-G720-Immortalis MC12)
-gpu glxgears -info    # OpenGL 4.1 hızlandırma testi
-gpu --benchmark       # Performans testi
-```
-
----
-
-## 🛠 7. Geliştirme Araçları (IDE) Kurulumu
-
-Debian terminalinde aşağıdaki komutlarla IDE ve araçları tek komutla kurabilirsiniz:
-
-| IDE / Araç | Komut |
-| :--- | :--- |
-| **IntelliJ IDEA** | `install-intellij` |
-| **VS Code (Antigravity)** | `install-antigravity` |
-| **Node.js (LTS)** | `install-nodejs` |
+| Uygulama | Komut | Çalışma Katmanı |
+| :--- | :--- | :--- |
+| **IntelliJ IDEA** | `install-intellij` | Debian (Otomatik Menü Köprüsü) |
+| **VS Code (Antigravity)** | `install-antigravity` | Debian (Otomatik Menü Köprüsü) |
+| **Node.js (LTS)** | `install-nodejs` | Debian |
+| **Diğer Native Uygulamalar** | `pkg install <paket>` | Termux Native (En Hızlı) |

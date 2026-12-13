@@ -1,20 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-echo "[*] 4/8 - Debian içine XFCE4, i3wm, Firefox ESR ve Geliştirici paketleri yükleniyor..."
+echo "[*] 4/8 - Termux Native XFCE4, i3wm ve Firefox kuruluyor (PRoot'suz, yüksek performans)..."
 while true; do
-    if proot-distro login debian --shared-tmp -- bash -c "
-        apt update && apt upgrade -y
-        DEBIAN_FRONTEND=noninteractive apt install -y \
-            xfce4 xfce4-goodies \
-            i3-wm i3blocks dmenu thunar xfce4-terminal mousepad firefox-esr synaptic \
-            dbus-x11 build-essential python3 git curl wget sudo \
-            fonts-noto-cjk x11-xserver-utils picom \
-            jq libinput-tools python3-pip python3-i3ipc
-    "; then
+    if pkg install -y \
+        xfce4 xfce4-goodies xfce4-terminal thunar mousepad \
+        firefox i3 i3blocks dmenu dbus xorg-xrdb jq; then
         break
     fi
     echo ""
-    echo "⚠️  Debian paket kurulumu başarısız oldu."
+    echo "⚠️  Termux Native masaüstü paket kurulumu başarısız oldu."
     echo "   Bu genellikle bir internet bağlantı sorunudur."
     read -p "   Tekrar denemek istiyor musunuz? [E/h]: " retry
     retry=${retry:-E}
@@ -24,275 +18,70 @@ while true; do
     fi
 done
 
-# Firefox ESR otomatik GPU başlatıcı (XFCE menüsü, dmenu, i3 ve terminal için)
-proot-distro login debian --shared-tmp -- bash -c "
-    cat > /usr/local/bin/firefox-esr << 'FFEOF'
-#!/bin/bash
-if [ -S /tmp/.virgl_test ] && [ -x /usr/local/bin/gpu ]; then
-    exec /usr/local/bin/gpu /usr/bin/firefox-esr \"\$@\"
+echo "[*] 4b/8 - XFCE4 Compositor otomatik kapatılıyor ve Sleep ON/OFF panel betiği hazırlanıyor..."
+mkdir -p ~/.config/xfce4/xfconf/xfce-perchannel-xml
+cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml << 'XFWM4EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="use_compositing" type="bool" value="false"/>
+  </property>
+</channel>
+XFWM4EOF
+
+# Ortak Uyku Kilidi (Hem XFCE4 hem i3wm için)
+mkdir -p ~/.config/i3
+cat > ~/.config/i3/toggle_sleep.sh << 'SLEEPEOF'
+#!/data/data/com.termux/files/usr/bin/bash
+FILE="$TMPDIR/sleep_switch_status"
+if [ ! -f "$FILE" ]; then
+    echo "OFF" > "$FILE"
 else
-    exec /usr/bin/firefox-esr \"\$@\"
-fi
-FFEOF
-    chmod +x /usr/local/bin/firefox-esr
-    if [ -f /usr/share/applications/firefox-esr.desktop ]; then
-        sed -i 's|^Exec=/usr/lib/firefox-esr/firefox-esr|Exec=/usr/local/bin/firefox-esr|g; s|^Exec=firefox-esr|Exec=/usr/local/bin/firefox-esr|g' /usr/share/applications/firefox-esr.desktop
+    STATUS=$(cat "$FILE")
+    if [ "$STATUS" = "ON" ]; then
+        echo "OFF" > "$FILE"
+    else
+        echo "ON" > "$FILE"
     fi
-"
-
-# libinput-gestures kurulumu (Github üzerinden manuel)
-proot-distro login debian --shared-tmp -- bash -c "
-    rm -rf /tmp/libinput-gestures
-    git clone https://github.com/bulletmark/libinput-gestures.git /tmp/libinput-gestures
-    cd /tmp/libinput-gestures && make install
-"
-
-echo "[*] 5/8 - Kullanıcı oluşturuluyor ve SUDO yetkisi tanımlanıyor..."
-proot-distro login debian --shared-tmp -- bash -c "
-    useradd -m -s /bin/bash $USER_NAME 2>/dev/null || true
-    usermod -aG sudo,input,video $USER_NAME
-    echo '$USER_NAME:$USER_PASS' | chpasswd
-
-    echo '$USER_NAME ALL=(ALL:ALL) ALL' > /etc/sudoers.d/$USER_NAME
-    chmod 0440 /etc/sudoers.d/$USER_NAME
-"
-
-# ---------------------------------------------------------------
-# proot/Android Uyumluluğu: UTF-8 Locale ve Sistem Geneli JVM Düzeltmesi
-# ---------------------------------------------------------------
-echo "[*] 5b/8 - UTF-8 locale ve sistem geneli JVM proot düzeltmeleri uygulanıyor..."
-proot-distro login debian --shared-tmp -- bash -c "
-    if ! grep -q '^LANG=' /etc/environment 2>/dev/null; then
-        echo 'LANG=C.UTF-8' >> /etc/environment
-        echo 'LC_ALL=C.UTF-8' >> /etc/environment
-    fi
-
-    if ! grep -q 'JAVA_TOOL_OPTIONS' /etc/environment 2>/dev/null; then
-        echo 'JAVA_TOOL_OPTIONS=\"-XX:+UseSerialGC -XX:-UsePerfData -Djava.util.prefs.systemRoot=/tmp -Xverify:none\"' >> /etc/environment
-    fi
-
-    cat > /etc/profile.d/proot-jvm-fix.sh << 'PROFILEEOF'
-export LANG=C.UTF-8
-export LC_ALL=C.UTF-8
-# proot/Android uyumluluğu: JVM futex SIGABRT ve power service düzeltmesi
-export JAVA_TOOL_OPTIONS=\"-XX:+UseSerialGC -XX:-UsePerfData -Djava.util.prefs.systemRoot=/tmp -Xverify:none\"
-PROFILEEOF
-    chmod +x /etc/profile.d/proot-jvm-fix.sh
-"
-
-echo "[*] 6/8 - i3wm Klavye/HiDPI Optimizasyonları yapılıyor..."
-proot-distro login debian --shared-tmp -- bash -c "
-    echo 'Xft.dpi: 144' > /home/$USER_NAME/.Xresources
-
-    mkdir -p /home/$USER_NAME/.config/i3
-
-    # ── smart_ws_next.sh ─────────────────────────────────────────────────
-    cat << 'NEXTWSEOF' > /home/$USER_NAME/.config/i3/smart_ws_next.sh
-#!/bin/bash
-CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEW=\$((CURRENT + 1))
-i3-msg \"workspace number \$NEW\" > /dev/null
-NEXTWSEOF
-    chmod +x /home/$USER_NAME/.config/i3/smart_ws_next.sh
-
-    # ── smart_ws_prev.sh ─────────────────────────────────────────────────
-    cat << 'PREVWSEOF' > /home/$USER_NAME/.config/i3/smart_ws_prev.sh
-#!/bin/bash
-CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEW=\$((CURRENT - 1))
-if [ \$NEW -gt 0 ]; then
-    i3-msg \"workspace number \$NEW\" > /dev/null
 fi
-PREVWSEOF
-    chmod +x /home/$USER_NAME/.config/i3/smart_ws_prev.sh
+pkill -RTMIN+1 i3blocks 2>/dev/null || true
+SLEEPEOF
+chmod +x ~/.config/i3/toggle_sleep.sh
 
-    # ── smart_ws_move_next.sh ─────────────────────────────────────────────
-    cat << 'MOVENEXTEOF' > /home/$USER_NAME/.config/i3/smart_ws_move_next.sh
-#!/bin/bash
-CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEW=\$((CURRENT + 1))
-i3-msg \"move container to workspace number \$NEW; workspace number \$NEW\" > /dev/null
-MOVENEXTEOF
-    chmod +x /home/$USER_NAME/.config/i3/smart_ws_move_next.sh
-
-    # ── smart_ws_move_prev.sh ─────────────────────────────────────────────
-    cat << 'MOVEPREVEOF' > /home/$USER_NAME/.config/i3/smart_ws_move_prev.sh
-#!/bin/bash
-CURRENT=\$(i3-msg -t get_workspaces | jq '[.[] | select(.focused==true)] | .[0].num')
-NEW=\$((CURRENT - 1))
-if [ \$NEW -gt 0 ]; then
-    i3-msg \"move container to workspace number \$NEW; workspace number \$NEW\" > /dev/null
+# XFCE4 Generic Monitor (genmon) için tıklanabilir Sleep ON/OFF göstergesi
+cat > ~/.config/xfce4/sleep_genmon.sh << 'GENMONEOF'
+#!/data/data/com.termux/files/usr/bin/bash
+FILE="$TMPDIR/sleep_switch_status"
+if [ -f "$FILE" ] && [ "$(cat "$FILE")" = "OFF" ]; then
+    echo "<txt><span foreground='#FF5555' weight='bold'> Sleep: OFF </span></txt>"
+    echo "<txtclick>bash $HOME/.config/i3/toggle_sleep.sh</txtclick>"
+    echo "<tool>Uyku engelleme AKTİF — kapatmak için tıklayın</tool>"
+else
+    echo "<txt><span foreground='#50FA7B' weight='bold'> Sleep: ON </span></txt>"
+    echo "<txtclick>bash $HOME/.config/i3/toggle_sleep.sh</txtclick>"
+    echo "<tool>Uyku modu normal — engellemek için tıklayın</tool>"
 fi
-MOVEPREVEOF
-    chmod +x /home/$USER_NAME/.config/i3/smart_ws_move_prev.sh
+GENMONEOF
+chmod +x ~/.config/xfce4/sleep_genmon.sh
 
-    # ── smart_focus_next.sh ────────────────────────────────────────────────
-    cat << 'FOCUSNEXTEOF' > /home/$USER_NAME/.config/i3/smart_focus_next.sh
-#!/bin/bash
-OLD_FOCUS=\$(i3-msg -t get_tree | jq '.. | objects | select(.focused == true) | .id')
-i3-msg focus right
-NEW_FOCUS=\$(i3-msg -t get_tree | jq '.. | objects | select(.focused == true) | .id')
-
-if [ \"\$OLD_FOCUS\" = \"\$NEW_FOCUS\" ]; then
-    bash ~/.config/i3/smart_ws_next.sh
-fi
-FOCUSNEXTEOF
-    chmod +x /home/$USER_NAME/.config/i3/smart_focus_next.sh
-
-    # ── smart_focus_prev.sh ────────────────────────────────────────────────
-    cat << 'FOCUSPREVEOF' > /home/$USER_NAME/.config/i3/smart_focus_prev.sh
-#!/bin/bash
-OLD_FOCUS=\$(i3-msg -t get_tree | jq '.. | objects | select(.focused == true) | .id')
-i3-msg focus left
-NEW_FOCUS=\$(i3-msg -t get_tree | jq '.. | objects | select(.focused == true) | .id')
-
-if [ \"\$OLD_FOCUS\" = \"\$NEW_FOCUS\" ]; then
-    bash ~/.config/i3/smart_ws_prev.sh
-fi
-FOCUSPREVEOF
-    chmod +x /home/$USER_NAME/.config/i3/smart_focus_prev.sh
-
-    # ── .Xmodmap: Sağ Alt → Super_L ─────────────────────────────────────────
-    cat << 'XMODMAPEOF' > /home/$USER_NAME/.Xmodmap
+# Termux Native HiDPI ve Klavye (Sağ Alt -> Super_L)
+echo 'Xft.dpi: 144' > ~/.Xresources
+cat > ~/.Xmodmap << 'XMODMAPEOF'
 clear mod4
 keycode 108 = Super_L Super_R
 add mod4 = Super_L Super_R
 XMODMAPEOF
-    chown $USER_NAME:$USER_NAME /home/$USER_NAME/.Xmodmap
 
-    # ── libinput-gestures.conf ───────────────────────────────────────────
-    mkdir -p /home/$USER_NAME/.config
-    cat << 'GESTUREEOF' > /home/$USER_NAME/.config/libinput-gestures.conf
-gesture swipe left  3 bash /home/$USER_NAME/.config/i3/smart_focus_next.sh
-gesture swipe right 3 bash /home/$USER_NAME/.config/i3/smart_focus_prev.sh
-gesture swipe up    4 i3-msg fullscreen toggle
-gesture swipe down  4 i3-msg kill
-GESTUREEOF
-
-    # ── i3 config ───────────────────────────────────────────────────────
-    cat << 'I3EOF' > /home/$USER_NAME/.config/i3/config
-# ════════════════════════════════════════════════════════════
-#   Samsung Galaxy Tab S10+ │ i3wm Config
-# ════════════════════════════════════════════════════════════
-
-set \$mod Mod4
-
-font pango:monospace 10
-default_orientation horizontal
-
-# ── Temel Kısayollar ────────────────────────────────────────
-bindsym \$mod+Return exec xfce4-terminal
-bindsym \$mod+d      exec dmenu_run
-bindsym \$mod+Shift+f exec /usr/local/bin/firefox-esr
-bindsym \$mod+e      exec thunar
-
-# ── Pencere Kapatma & Tam Ekran ─────────────────────────────
-bindsym \$mod+Shift+q kill
-bindsym \$mod+f       fullscreen toggle
-
-# ── LAYOUT (Düzen) Kısayolları ──────────────────────────────
-bindsym \$mod+h split h
-bindsym \$mod+v split v
-bindsym \$mod+space layout toggle split tabbed stacked
-bindsym \$mod+Shift+space floating toggle
-
-# ── PENCERE ODAKLAMA (Focus) ────────────────────────────────
-bindsym \$mod+Left  exec bash ~/.config/i3/smart_focus_prev.sh
-bindsym \$mod+Down  focus down
-bindsym \$mod+Up    focus up
-bindsym \$mod+Right exec bash ~/.config/i3/smart_focus_next.sh
-bindsym \$mod+Tab focus mode_toggle
-
-# ── PENCERE TAŞIMA ──────────────────────────────────────────
-bindsym \$mod+Shift+Left  move left
-bindsym \$mod+Shift+Down  move down
-bindsym \$mod+Shift+Up    move up
-bindsym \$mod+Shift+Right move right
-
-# ── WORKSPACE NAVIGASYONU (Sonsuz Kaydırma) ───────────────────────
-bindsym \$mod+ctrl+Right exec bash ~/.config/i3/smart_ws_next.sh
-bindsym \$mod+ctrl+Left  exec bash ~/.config/i3/smart_ws_prev.sh
-bindsym \$mod+ctrl+Shift+Right exec bash ~/.config/i3/smart_ws_move_next.sh
-bindsym \$mod+ctrl+Shift+Left  exec bash ~/.config/i3/smart_ws_move_prev.sh
-
-# ── KLASİK WORKSPACE KISAYOLLARI (Direkt Erişim) ───────────
-bindsym \$mod+1 workspace number 1
-bindsym \$mod+2 workspace number 2
-bindsym \$mod+3 workspace number 3
-bindsym \$mod+4 workspace number 4
-bindsym \$mod+5 workspace number 5
-bindsym \$mod+6 workspace number 6
-bindsym \$mod+7 workspace number 7
-bindsym \$mod+8 workspace number 8
-bindsym \$mod+9 workspace number 9
-
-bindsym \$mod+Shift+1 move container to workspace number 1
-bindsym \$mod+Shift+2 move container to workspace number 2
-bindsym \$mod+Shift+3 move container to workspace number 3
-bindsym \$mod+Shift+4 move container to workspace number 4
-bindsym \$mod+Shift+5 move container to workspace number 5
-
-# ── PENCERE BOYUTLANDIRMA (Resize Modu) ─────────────────────
-mode \"resize\" {
-    bindsym Left  resize shrink width  30 px or 5 ppt
-    bindsym Right resize grow   width  30 px or 5 ppt
-    bindsym Up    resize shrink height 30 px or 5 ppt
-    bindsym Down  resize grow   height 30 px or 5 ppt
-    bindsym Return mode \"default\"
-    bindsym Escape mode \"default\"
-}
-bindsym \$mod+r mode \"resize\"
-
-# ── UYKU KİLİDİ ─────────────────────────────────────────────
-bindsym \$mod+Shift+s exec bash ~/.config/i3/toggle_sleep.sh
-
-# ── i3 YÖNETİMİ ─────────────────────────────────────────────
-bindsym \$mod+Shift+r reload
-bindsym \$mod+Shift+e restart
-
-# ── OTOMATİK BAŞLATMA ───────────────────────────────────────
-exec --no-startup-id xmodmap ~/.Xmodmap
-exec --no-startup-id bash -c \"libinput-gestures-setup start 2>/dev/null || true\"
-exec_always --no-startup-id picom --backend xrender -b
-exec_always --no-startup-id ~/.config/i3/autoname_workspaces.py
-
-# ── DURUM ÇUBUĞU ────────────────────────────────────────────
-bar {
-    status_command i3blocks -c ~/.config/i3/i3blocks.conf
-    position bottom
-    strip_workspace_numbers yes
-}
-I3EOF
-
-    # ── toggle_sleep.sh ─────────────────────────────────────────────────
-    cat << 'SLEEPEOF' > /home/$USER_NAME/.config/i3/toggle_sleep.sh
-#!/bin/bash
-FILE=\"/tmp/sleep_switch_status\"
-if [ ! -f \"\$FILE\" ]; then
-    echo \"OFF\" > \"\$FILE\"
-else
-    STATUS=\$(cat \"\$FILE\")
-    if [ \"\$STATUS\" = \"ON\" ]; then
-        echo \"OFF\" > \"\$FILE\"
-    else
-        echo \"ON\" > \"\$FILE\"
-    fi
-fi
-pkill -RTMIN+1 i3blocks
-SLEEPEOF
-    chmod +x /home/$USER_NAME/.config/i3/toggle_sleep.sh
-
-    # ── i3blocks.conf ────────────────────────────────────────────────────
-    cat << 'BLOCKSEOF' > /home/$USER_NAME/.config/i3/i3blocks.conf
+# Termux Native i3wm config
+cat > ~/.config/i3/i3blocks.conf << 'BLOCKSEOF'
 [sleep]
-command=if [ -f /tmp/sleep_switch_status ] && [ \"\$(cat /tmp/sleep_switch_status)\" = \"OFF\" ]; then printf \"Sleep: OFF\n\n#FF5555\n\"; else printf \"Sleep: ON\n\n#50FA7B\n\"; fi
+command=if [ -f "$TMPDIR/sleep_switch_status" ] && [ "$(cat "$TMPDIR/sleep_switch_status")" = "OFF" ]; then printf "Sleep: OFF\n\n#FF5555\n"; else printf "Sleep: ON\n\n#50FA7B\n"; fi
 interval=2
 signal=1
 
-[disk]
-command=df -h / | awk '/\// {print \"Disk: \" \$4 \" free\"}'
-interval=60
-color=#8BE9FD
+[gpu]
+command=if [ -S "$TMPDIR/.virgl_test" ]; then printf "GPU: ON\n\n#50FA7B\n"; else printf "GPU: OFF\n\n#6272A4\n"; fi
+interval=5
 
 [time]
 command=date '+Time: %Y-%m-%d %H:%M'
@@ -300,60 +89,120 @@ interval=5
 color=#F1FA8C
 BLOCKSEOF
 
-    # ── autoname_workspaces.py ───────────────────────────────────────────
-    cat << 'AUTONAMEEOF' > /home/$USER_NAME/.config/i3/autoname_workspaces.py
-#!/usr/bin/env python3
-import i3ipc
+cat > ~/.config/i3/config << 'I3EOF'
+set $mod Mod4
+font pango:monospace 10
+default_orientation horizontal
 
-def rename_workspaces(i3):
-    try:
-        workspaces = i3.get_workspaces()
-        for workspace in workspaces:
-            ws_tree = i3.get_tree().find_by_id(workspace.ipc_data['id'])
-            window_classes = []
-            for leaf in ws_tree.leaves():
-                if leaf.window_class:
-                    name = leaf.window_class.lower()
-                    if name == \"xfce4-terminal\":
-                        name = \"Terminal\"
-                    window_classes.append(name.capitalize())
-            num = workspace.num
-            if num == -1:
-                continue
-            if not window_classes:
-                new_name = str(num)
-            else:
-                unique_classes = []
-                for w in window_classes:
-                    if w not in unique_classes:
-                        unique_classes.append(w)
-                new_name = f\"{num}: {' - '.join(unique_classes)}\"
-            if workspace.name != new_name:
-                i3.command(f'rename workspace \"{workspace.name}\" to \"{new_name}\"')
-    except Exception:
-        pass
+bindsym $mod+Return exec xfce4-terminal
+bindsym $mod+d      exec dmenu_run
+bindsym $mod+Shift+f exec firefox
+bindsym $mod+e      exec thunar
+bindsym $mod+Shift+q kill
+bindsym $mod+f       fullscreen toggle
+bindsym $mod+h split h
+bindsym $mod+v split v
+bindsym $mod+space layout toggle split tabbed stacked
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+Left  focus left
+bindsym $mod+Down  focus down
+bindsym $mod+Up    focus up
+bindsym $mod+Right focus right
+bindsym $mod+Shift+Left  move left
+bindsym $mod+Shift+Down  move down
+bindsym $mod+Shift+Up    move up
+bindsym $mod+Shift+Right move right
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+Shift+s exec bash ~/.config/i3/toggle_sleep.sh
+bindsym $mod+Shift+r reload
+bindsym $mod+Shift+e restart
 
-def main():
-    i3 = i3ipc.Connection()
-    def on_change(i3, e):
-        rename_workspaces(i3)
-    i3.on('window::new', on_change)
-    i3.on('window::close', on_change)
-    i3.on('window::move', on_change)
-    i3.on('workspace::focus', on_change)
-    i3.on('window::title', on_change)
-    rename_workspaces(i3)
-    i3.main()
+exec --no-startup-id xmodmap ~/.Xmodmap
 
-if __name__ == '__main__':
-    main()
-AUTONAMEEOF
-    chmod +x /home/$USER_NAME/.config/i3/autoname_workspaces.py
+bar {
+    status_command i3blocks -c ~/.config/i3/i3blocks.conf
+    position bottom
+}
+I3EOF
 
-    chown -R $USER_NAME:$USER_NAME /home/$USER_NAME/
+echo "[*] 5/8 - Debian geliştirme katmanı (IDE ve glibc uygulamaları) hazırlanıyor..."
+proot-distro login debian --shared-tmp -- bash -c "
+    apt update && DEBIAN_FRONTEND=noninteractive apt install -y \
+        dbus-x11 build-essential python3 git curl wget sudo \
+        fonts-noto-cjk libgtk-3-0 libnss3 libasound2t64 2>/dev/null || \
+    DEBIAN_FRONTEND=noninteractive apt install -y \
+        dbus-x11 build-essential python3 git curl wget sudo fonts-noto-cjk
+
+    useradd -m -s /bin/bash $USER_NAME 2>/dev/null || true
+    usermod -aG sudo,video $USER_NAME
+    echo '$USER_NAME:$USER_PASS' | chpasswd
+    echo '$USER_NAME ALL=(ALL:ALL) ALL' > /etc/sudoers.d/$USER_NAME
+    chmod 0440 /etc/sudoers.d/$USER_NAME
+
+    if ! grep -q '^LANG=' /etc/environment 2>/dev/null; then
+        echo 'LANG=C.UTF-8' >> /etc/environment
+        echo 'LC_ALL=C.UTF-8' >> /etc/environment
+    fi
+    if ! grep -q 'JAVA_TOOL_OPTIONS' /etc/environment 2>/dev/null; then
+        echo 'JAVA_TOOL_OPTIONS=\"-XX:+UseSerialGC -XX:-UsePerfData -Djava.util.prefs.systemRoot=/tmp -Xverify:none\"' >> /etc/environment
+    fi
 "
 
-echo "[*] IDE ve Geliştirici Betikleri Debian içerisine komut olarak ekleniyor..."
+echo "[*] 6/8 - Debian -> Termux Otomatik Uygulama Köprüsü (deb-run & sync-debian-apps) kuruluyor..."
+echo "$USER_NAME" > ~/.debian_user
+
+cat > "$PREFIX/bin/deb-run" << 'DEBRUNEOF'
+#!/data/data/com.termux/files/usr/bin/bash
+DEB_USER=$(cat "$HOME/.debian_user" 2>/dev/null || echo "root")
+exec proot-distro login debian --user "$DEB_USER" --shared-tmp -- \
+    env DISPLAY="${DISPLAY:-:0}" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+    PULSE_SERVER="${PULSE_SERVER:-127.0.0.1}" "$@"
+DEBRUNEOF
+chmod +x "$PREFIX/bin/deb-run"
+
+cat > "$PREFIX/bin/sync-debian-apps" << 'SYNCEOF'
+#!/data/data/com.termux/files/usr/bin/bash
+DEBIAN_ROOT="$PREFIX/var/lib/proot-distro/installed-rootfs/debian"
+TARGET_APPS="$PREFIX/share/applications"
+mkdir -p "$TARGET_APPS"
+
+[ -d "$DEBIAN_ROOT" ] || exit 0
+
+for src_dir in "$DEBIAN_ROOT/usr/share/applications" "$DEBIAN_ROOT/usr/local/share/applications"; do
+    [ -d "$src_dir" ] || continue
+    for desktop in "$src_dir"/*.desktop; do
+        [ -f "$desktop" ] || continue
+        base=$(basename "$desktop")
+        # Sadece GUI uygulamaları (NoDisplay=true olanları atla)
+        grep -qi '^NoDisplay=true' "$desktop" && continue
+        exec_line=$(grep -m1 '^Exec=' "$desktop" | cut -d= -f2- | sed 's/ %[fFuUdDnNickvm]//g')
+        [ -z "$exec_line" ] && continue
+
+        # Termux native'de zaten aynı uygulama varsa menüde kopya oluşturma
+        bin_name=$(echo "$exec_line" | awk '{print $1}' | xargs basename 2>/dev/null)
+        [ -n "$bin_name" ] && [ -x "$PREFIX/bin/$bin_name" ] && continue
+
+        out_file="$TARGET_APPS/debian-$base"
+        sed "s|^Exec=.*|Exec=$PREFIX/bin/deb-run $exec_line|" "$desktop" > "$out_file"
+
+        # Terminalden de "deb" yazmadan çağrılabilmesi için otomatik kısayol
+        if [ -n "$bin_name" ] && [ ! -e "$PREFIX/bin/$bin_name" ]; then
+            cat > "$PREFIX/bin/$bin_name" << WRAPEOF
+#!/data/data/com.termux/files/usr/bin/bash
+exec "$PREFIX/bin/deb-run" $exec_line "\$@"
+WRAPEOF
+            chmod +x "$PREFIX/bin/$bin_name"
+        fi
+    done
+done
+SYNCEOF
+chmod +x "$PREFIX/bin/sync-debian-apps"
+
+# IDE ve Geliştirici Betiklerini hem Debian içine hem Termux'tan tek komutla erişilebilir yap
 TMP_INSTALLERS="${TMPDIR:-/data/data/com.termux/files/usr/tmp}/custom_installers"
 mkdir -p "$TMP_INSTALLERS"
 cp scripts/installers/*.sh "$TMP_INSTALLERS/"
@@ -371,3 +220,19 @@ proot-distro login debian --shared-tmp -- bash -c "
     done
     rm -rf /tmp/custom_installers
 "
+
+# Termux terminalinden de doğrudan install-intellij, install-antigravity, install-nodejs çağırılabilsin
+# ve kurulum bitince otomatik sync-debian-apps çalışsın!
+for script in scripts/installers/*.sh; do
+    [ -f "$script" ] || continue
+    filename=$(basename "$script" .sh)
+    cmd_name=${filename//_/-}
+    cat > "$PREFIX/bin/$cmd_name" << INSTALLEOF
+#!/data/data/com.termux/files/usr/bin/bash
+"$PREFIX/bin/deb-run" "/usr/local/bin/$cmd_name" "\$@"
+"$PREFIX/bin/sync-debian-apps"
+INSTALLEOF
+    chmod +x "$PREFIX/bin/$cmd_name"
+done
+
+"$PREFIX/bin/sync-debian-apps"
