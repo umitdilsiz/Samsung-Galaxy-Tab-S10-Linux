@@ -12,10 +12,16 @@ create_native_launcher() {
 #!/data/data/com.termux/files/usr/bin/bash
 
 termux-wake-lock
+
+# Eski oturum kalıntılarını temizle (yeni xfce4-session'ın anında kapanmasını önler)
 pkill -9 -f "termux.x11" 2>/dev/null || true
+pkill -9 -f "xfce4-session" 2>/dev/null || true
+pkill -9 -f "xfwm4" 2>/dev/null || true
+pkill -9 -f "xfce4-panel" 2>/dev/null || true
 pkill -9 -f "pulseaudio" 2>/dev/null || true
 pkill -9 -f "virgl" 2>/dev/null || true
-rm -f "\$TMPDIR"/.virgl_test 2>/dev/null || true
+rm -f "\$TMPDIR"/.virgl_test "\$TMPDIR"/.X0-lock "\$TMPDIR"/.X11-unix/X0 2>/dev/null || true
+sleep 0.5
 
 # ── PulseAudio (Native + Debian için TCP 127.0.0.1 ses köprüsü) ──
 pulseaudio --start --load="module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1" --exit-idle-time=-1
@@ -46,11 +52,13 @@ until [ -S "\$TMPDIR/.X11-unix/X0" ]; do
         exit 1
     fi
 done
+sleep 1
 echo "    ✓ X11 hazır."
 
 am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity
 
 export DISPLAY=:0
+export XDG_RUNTIME_DIR="\$TMPDIR"
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
 xrdb -nocpp -merge ~/.Xresources 2>/dev/null || true
