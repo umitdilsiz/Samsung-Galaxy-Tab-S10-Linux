@@ -4,7 +4,7 @@ echo "[*] 4/8 - Termux Native XFCE4, i3wm ve Firefox kuruluyor (PRoot'suz, yüks
 while true; do
     if pkg install -y \
         xfce4 xfce4-goodies xfce4-genmon-plugin xfce4-terminal thunar mousepad \
-        firefox i3 dmenu dbus xorg-xrdb jq; then
+        firefox i3 dmenu dbus xorg-xrdb jq python; then
         break
     fi
     echo ""
@@ -18,7 +18,7 @@ while true; do
     fi
 done
 
-echo "[*] 4b/8 - XFCE4 Compositor otomatik kapatılıyor ve Sleep ON/OFF paneli yapılandırılıyor..."
+echo "[*] 4b/8 - XFCE4 Compositor kapatılıyor ve orijinal panele sadece Sleep ON/OFF ekleniyor..."
 mkdir -p ~/.config/xfce4/xfconf/xfce-perchannel-xml ~/.config/xfce4/panel
 cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml << 'XFWM4EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -63,113 +63,35 @@ fi
 GENMONEOF
 chmod +x ~/.config/xfce4/sleep_genmon.sh
 
-# Alt dock (panel-2) başlatıcı .desktop dosyaları
-mkdir -p ~/.config/xfce4/panel/launcher-11 ~/.config/xfce4/panel/launcher-12 \
-         ~/.config/xfce4/panel/launcher-13 ~/.config/xfce4/panel/launcher-14
-cat > ~/.config/xfce4/panel/launcher-11/terminal.desktop << 'EOF'
-[Desktop Entry]
-Name=Terminal
-Exec=xfce4-terminal
-Icon=utilities-terminal
-Type=Application
-EOF
-cat > ~/.config/xfce4/panel/launcher-12/files.desktop << 'EOF'
-[Desktop Entry]
-Name=File Manager
-Exec=thunar
-Icon=system-file-manager
-Type=Application
-EOF
-cat > ~/.config/xfce4/panel/launcher-13/browser.desktop << 'EOF'
-[Desktop Entry]
-Name=Firefox
-Exec=firefox
-Icon=firefox
-Type=Application
-EOF
-cat > ~/.config/xfce4/panel/launcher-14/appfinder.desktop << 'EOF'
-[Desktop Entry]
-Name=Application Finder
-Exec=xfce4-appfinder
-Icon=system-search
-Type=Application
-EOF
+# Eski manuel panel dosyalarını temizle ve XFCE4'ün orijinal default.xml'ine SADECE plugin-99 ekle
+rm -rf ~/.config/xfce4/panel/launcher-11 ~/.config/xfce4/panel/launcher-12 \
+       ~/.config/xfce4/panel/launcher-13 ~/.config/xfce4/panel/launcher-14 \
+       ~/.config/xfce4/panel/genmon-99.rc
 
-# XFCE4 üst panel (Sleep ON/OFF genmon 4.2+ xfconf) + alt uygulama dock'u (panel-2)
-cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml << PANELEOF
-<?xml version="1.0" encoding="UTF-8"?>
-<channel name="xfce4-panel" version="1.0">
-  <property name="configver" type="int" value="2"/>
-  <property name="panels" type="array">
-    <value type="int" value="1"/>
-    <value type="int" value="2"/>
-    <property name="panel-1" type="empty">
-      <property name="position" type="string" value="p=6;x=0;y=0"/>
-      <property name="length" type="uint" value="100"/>
-      <property name="position-locked" type="bool" value="true"/>
-      <property name="size" type="uint" value="32"/>
-      <property name="plugin-ids" type="array">
-        <value type="int" value="1"/>
-        <value type="int" value="2"/>
-        <value type="int" value="3"/>
-        <value type="int" value="99"/>
-        <value type="int" value="4"/>
-      </property>
-    </property>
-    <property name="panel-2" type="empty">
-      <property name="position" type="string" value="p=10;x=0;y=0"/>
-      <property name="length" type="uint" value="1"/>
-      <property name="position-locked" type="bool" value="true"/>
-      <property name="size" type="uint" value="48"/>
-      <property name="autohide-behavior" type="uint" value="1"/>
-      <property name="plugin-ids" type="array">
-        <value type="int" value="10"/>
-        <value type="int" value="11"/>
-        <value type="int" value="12"/>
-        <value type="int" value="13"/>
-        <value type="int" value="14"/>
-      </property>
-    </property>
-  </property>
-  <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="applicationsmenu"/>
-    <property name="plugin-2" type="string" value="tasklist"/>
-    <property name="plugin-3" type="string" value="separator">
-      <property name="expand" type="bool" value="true"/>
-      <property name="style" type="uint" value="0"/>
-    </property>
-    <property name="plugin-99" type="string" value="genmon">
-      <property name="command" type="string" value="bash $HOME/.config/xfce4/sleep_genmon.sh"/>
-      <property name="use-label" type="bool" value="false"/>
-      <property name="update-period" type="int" value="2000"/>
-      <property name="enable-single-row" type="bool" value="true"/>
-      <property name="font" type="string" value="Sans 10"/>
-    </property>
-    <property name="plugin-4" type="string" value="clock"/>
-    <property name="plugin-10" type="string" value="showdesktop"/>
-    <property name="plugin-11" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="terminal.desktop"/>
-      </property>
-    </property>
-    <property name="plugin-12" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="files.desktop"/>
-      </property>
-    </property>
-    <property name="plugin-13" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="browser.desktop"/>
-      </property>
-    </property>
-    <property name="plugin-14" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="appfinder.desktop"/>
-      </property>
-    </property>
-  </property>
-</channel>
-PANELEOF
+DEFAULT_PANEL="$PREFIX/etc/xdg/xfce4/panel/default.xml"
+TARGET_PANEL="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+if [ -f "$DEFAULT_PANEL" ]; then
+    cp "$DEFAULT_PANEL" "$TARGET_PANEL"
+    python3 - "$TARGET_PANEL" "$HOME" << 'PYEOF'
+import sys, xml.etree.ElementTree as ET
+path, home = sys.argv[1], sys.argv[2]
+tree = ET.parse(path)
+root = tree.getroot()
+for prop in root.findall(".//property[@name='panel-1']/property[@name='plugin-ids']"):
+    if not any(v.get("value") == "99" for v in prop.findall("value")):
+        el = ET.Element("value", {"type": "int", "value": "99"})
+        prop.append(el)
+plugins = root.find("./property[@name='plugins']")
+if plugins is not None and plugins.find("./property[@name='plugin-99']") is None:
+    p99 = ET.SubElement(plugins, "property", {"name": "plugin-99", "type": "string", "value": "genmon"})
+    ET.SubElement(p99, "property", {"name": "command", "type": "string", "value": f"bash {home}/.config/xfce4/sleep_genmon.sh"})
+    ET.SubElement(p99, "property", {"name": "use-label", "type": "bool", "value": "false"})
+    ET.SubElement(p99, "property", {"name": "update-period", "type": "int", "value": "2000"})
+    ET.SubElement(p99, "property", {"name": "enable-single-row", "type": "bool", "value": "true"})
+    ET.SubElement(p99, "property", {"name": "font", "type": "string", "value": "Sans 10"})
+tree.write(path, encoding="UTF-8", xml_declaration=True)
+PYEOF
+fi
 
 # Termux Native HiDPI ve Klavye (Sağ Alt -> Super_L)
 echo 'Xft.dpi: 144' > ~/.Xresources
