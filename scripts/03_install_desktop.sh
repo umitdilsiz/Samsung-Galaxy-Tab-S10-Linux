@@ -18,8 +18,8 @@ while true; do
     fi
 done
 
-echo "[*] 4b/8 - XFCE4 Compositor otomatik kapatılıyor ve Sleep ON/OFF panel betiği hazırlanıyor..."
-mkdir -p ~/.config/xfce4/xfconf/xfce-perchannel-xml
+echo "[*] 4b/8 - XFCE4 Compositor otomatik kapatılıyor ve Sleep ON/OFF paneli yapılandırılıyor..."
+mkdir -p ~/.config/xfce4/xfconf/xfce-perchannel-xml ~/.config/xfce4/panel
 cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml << 'XFWM4EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfwm4" version="1.0">
@@ -62,6 +62,48 @@ else
 fi
 GENMONEOF
 chmod +x ~/.config/xfce4/sleep_genmon.sh
+
+# XFCE4 üst paneline Sleep ON/OFF göstergesini otomatik ekle (genmon-99)
+cat > ~/.config/xfce4/panel/genmon-99.rc << GENMONRCEOF
+Command=bash $HOME/.config/xfce4/sleep_genmon.sh
+UseLabel=0
+Text=
+UpdatePeriod=2000
+Font=Sans 10
+GENMONRCEOF
+
+cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml << 'PANELEOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-panel" version="1.0">
+  <property name="configver" type="int" value="2"/>
+  <property name="panels" type="array">
+    <value type="int" value="1"/>
+    <property name="panel-1" type="empty">
+      <property name="position" type="string" value="p=6;x=0;y=0"/>
+      <property name="length" type="uint" value="100"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="size" type="uint" value="32"/>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="1"/>
+        <value type="int" value="2"/>
+        <value type="int" value="3"/>
+        <value type="int" value="99"/>
+        <value type="int" value="4"/>
+      </property>
+    </property>
+  </property>
+  <property name="plugins" type="empty">
+    <property name="plugin-1" type="string" value="applicationsmenu"/>
+    <property name="plugin-2" type="string" value="tasklist"/>
+    <property name="plugin-3" type="string" value="separator">
+      <property name="expand" type="bool" value="true"/>
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-99" type="string" value="genmon"/>
+    <property name="plugin-4" type="string" value="clock"/>
+  </property>
+</channel>
+PANELEOF
 
 # Termux Native HiDPI ve Klavye (Sağ Alt -> Super_L)
 echo 'Xft.dpi: 144' > ~/.Xresources
