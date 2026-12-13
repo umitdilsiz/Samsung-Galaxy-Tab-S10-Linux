@@ -17,7 +17,9 @@ pkill -9 -f "pulseaudio" 2>/dev/null || true
 pkill -9 -f "virgl" 2>/dev/null || true
 rm -f "\$TMPDIR"/.virgl_test 2>/dev/null || true
 
-pulseaudio --start --exit-idle-time=-1
+# ── PulseAudio (Native + Debian için TCP 127.0.0.1 ses köprüsü) ──
+pulseaudio --start --load="module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1" --exit-idle-time=-1
+pacmd load-module module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1 2>/dev/null || true
 export PULSE_SERVER=127.0.0.1
 
 # ── GPU Sunucusunu Başlat (varsa) ────────────────────────────────
