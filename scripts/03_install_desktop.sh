@@ -63,21 +63,46 @@ fi
 GENMONEOF
 chmod +x ~/.config/xfce4/sleep_genmon.sh
 
-# XFCE4 üst paneline Sleep ON/OFF göstergesini otomatik ekle (genmon-99)
-cat > ~/.config/xfce4/panel/genmon-99.rc << GENMONRCEOF
-Command=bash $HOME/.config/xfce4/sleep_genmon.sh
-UseLabel=0
-Text=
-UpdatePeriod=2000
-Font=Sans 10
-GENMONRCEOF
+# Alt dock (panel-2) başlatıcı .desktop dosyaları
+mkdir -p ~/.config/xfce4/panel/launcher-11 ~/.config/xfce4/panel/launcher-12 \
+         ~/.config/xfce4/panel/launcher-13 ~/.config/xfce4/panel/launcher-14
+cat > ~/.config/xfce4/panel/launcher-11/terminal.desktop << 'EOF'
+[Desktop Entry]
+Name=Terminal
+Exec=xfce4-terminal
+Icon=utilities-terminal
+Type=Application
+EOF
+cat > ~/.config/xfce4/panel/launcher-12/files.desktop << 'EOF'
+[Desktop Entry]
+Name=File Manager
+Exec=thunar
+Icon=system-file-manager
+Type=Application
+EOF
+cat > ~/.config/xfce4/panel/launcher-13/browser.desktop << 'EOF'
+[Desktop Entry]
+Name=Firefox
+Exec=firefox
+Icon=firefox
+Type=Application
+EOF
+cat > ~/.config/xfce4/panel/launcher-14/appfinder.desktop << 'EOF'
+[Desktop Entry]
+Name=Application Finder
+Exec=xfce4-appfinder
+Icon=system-search
+Type=Application
+EOF
 
-cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml << 'PANELEOF'
+# XFCE4 üst panel (Sleep ON/OFF genmon 4.2+ xfconf) + alt uygulama dock'u (panel-2)
+cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml << PANELEOF
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
     <value type="int" value="1"/>
+    <value type="int" value="2"/>
     <property name="panel-1" type="empty">
       <property name="position" type="string" value="p=6;x=0;y=0"/>
       <property name="length" type="uint" value="100"/>
@@ -91,6 +116,20 @@ cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml << 'PANELEOF'
         <value type="int" value="4"/>
       </property>
     </property>
+    <property name="panel-2" type="empty">
+      <property name="position" type="string" value="p=10;x=0;y=0"/>
+      <property name="length" type="uint" value="1"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="size" type="uint" value="48"/>
+      <property name="autohide-behavior" type="uint" value="1"/>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="10"/>
+        <value type="int" value="11"/>
+        <value type="int" value="12"/>
+        <value type="int" value="13"/>
+        <value type="int" value="14"/>
+      </property>
+    </property>
   </property>
   <property name="plugins" type="empty">
     <property name="plugin-1" type="string" value="applicationsmenu"/>
@@ -99,8 +138,35 @@ cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml << 'PANELEOF'
       <property name="expand" type="bool" value="true"/>
       <property name="style" type="uint" value="0"/>
     </property>
-    <property name="plugin-99" type="string" value="genmon"/>
+    <property name="plugin-99" type="string" value="genmon">
+      <property name="command" type="string" value="bash $HOME/.config/xfce4/sleep_genmon.sh"/>
+      <property name="use-label" type="bool" value="false"/>
+      <property name="update-period" type="int" value="2000"/>
+      <property name="enable-single-row" type="bool" value="true"/>
+      <property name="font" type="string" value="Sans 10"/>
+    </property>
     <property name="plugin-4" type="string" value="clock"/>
+    <property name="plugin-10" type="string" value="showdesktop"/>
+    <property name="plugin-11" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="terminal.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-12" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="files.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-13" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="browser.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-14" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="appfinder.desktop"/>
+      </property>
+    </property>
   </property>
 </channel>
 PANELEOF
